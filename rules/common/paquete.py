@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-from rules.common import condiciones
+from rules.common import borradores, condiciones
 
 CAMPOS_PERFIL = {
     "territorio", "ejercicio", "empresa_id", "forma_juridica", "regimen_iva",
@@ -70,6 +70,7 @@ class Modelo:
     aplica_si: dict[str, Any]
     periodicidad: list[dict[str, Any]]
     fuente: Fuente
+    borrador: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -141,6 +142,13 @@ def cargar(directorio: Path, verificador: VerificadorFirma | None = None) -> Paq
         for p in m.get("periodicidad", []):
             if "si" in p:
                 condiciones.validar(p["si"], CAMPOS_PERFIL)
+        borrador = m.get("borrador")
+        if borrador is not None:
+            try:
+                borradores.validar(borrador)
+            except borradores.BorradorInvalido as exc:
+                raise PaqueteInvalido(f"{donde}: {exc}") from exc
+            _fuente(borrador.get("fuente"), f"{donde} (borrador)")
         modelos.append(
             Modelo(
                 codigo=str(m["codigo"]),
@@ -148,6 +156,7 @@ def cargar(directorio: Path, verificador: VerificadorFirma | None = None) -> Paq
                 aplica_si=m["aplica_si"],
                 periodicidad=list(m.get("periodicidad", [])),
                 fuente=_fuente(m.get("fuente"), donde),
+                borrador=borrador,
             )
         )
     codigos = [m.codigo for m in modelos]

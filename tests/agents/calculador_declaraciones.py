@@ -1,0 +1,100 @@
+"""Calculador independiente de los modelos 303, 111 y 115 (SPEC §13).
+
+No usa el código de producción ni el paquete normativo: calcula cada línea
+con su propio criterio a partir de las facturas generadas. Una diferencia de
+un céntimo en cualquier línea = fallo.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+PERIODOS = {"1T": (1, 3), "2T": (4, 6), "3T": (7, 9), "4T": (10, 12)}
+
+
+def _en_periodo(f, anio: int, periodo: str) -> bool:
+    m1, m2 = PERIODOS[periodo]
+    return f.fecha.year == anio and m1 <= f.fecha.month <= m2
+
+
+def modelo_303(facturas, anio: int, periodo: str) -> dict[str, int]:
+    v: dict[str, int] = {}
+
+    def suma(clave_linea: str, importe: int) -> None:
+        v[clave_linea] = v.get(clave_linea, 0) + importe
+
+    for f in facturas:
+        if f.esperado != "contabilizar" or not _en_periodo(f, anio, periodo):
+            continue
+        for clave, tipo, base, cuota, deducible in f.lineas:
+            if f.tipo == "emitida":
+                if clave == "sujeta":
+                    if f.rectificativa:
+                        suma("modificaciones_base", base)
+                        suma("modificaciones_cuota", cuota)
+                    else:
+                        suma(f"devengado_{tipo}_base", base)
+                        suma(f"devengado_{tipo}_cuota", cuota)
+                elif clave == "intracomunitaria":
+                    suma("info_entregas_intra", base)
+                elif clave == "exenta":
+                    suma("info_exentas", base)
+                else:  # no sujeta o con inversión del sujeto pasivo
+                    suma("info_no_sujetas_isp", base)
+                continue
+            # Recibidas
+            if clave == "intracomunitaria" and not f.rectificativa:
+                suma("adq_intra_base", base)
+                suma("adq_intra_cuota", cuota)
+            if clave == "isp" and not f.rectificativa:
+                suma("isp_base", base)
+                suma("isp_cuota", cuota)
+            if not deducible:
+                continue
+            if f.rectificativa:
+                suma("rectificacion_deducciones_base", base)
+                suma("rectificacion_deducciones_cuota", cuota)
+            elif clave in ("sujeta", "isp"):
+                destino = "interiores_inversion" if f.inversion else "interiores_corrientes"
+                suma(f"{destino}_base", base)
+                suma(f"{destino}_cuota", cuota)
+            elif clave == "intracomunitaria":
+                destino = "intra_inversion" if f.inversion else "intra_corrientes"
+                suma(f"{destino}_base", base)
+                suma(f"{destino}_cuota", cuota)
+    devengado = sum(v.get(k, 0) for k in ("devengado_4_cuota", "devengado_10_cuota", "devengado_21_cuota",
+                                          "adq_intra_cuota", "isp_cuota", "modificaciones_cuota"))
+    deducir = sum(v.get(k, 0) for k in ("interiores_corrientes_cuota", "interiores_inversion_cuota",
+                                        "intra_corrientes_cuota", "intra_inversion_cuota",
+                                        "rectificacion_deducciones_cuota"))
+    v.update(total_devengado=devengado, total_deducir=deducir, resultado=devengado - deducir)
+    return v
+
+
+def _retenciones(facturas, anio, periodo, clave_ret, prefijo):
+    perceptores, base, cuota = set(), 0, 0
+    for f in facturas:
+        if f.esperado != "contabilizar" or f.tipo != "recibida" or not _en_periodo(f, anio, periodo):
+            continue
+        for clave, b, c in f.retenciones:
+            if clave == clave_ret:
+                perceptores.add(f.parametros["nif"])
+                base += b
+                cuota += c
+    return {f"{prefijo}_perceptores": len(perceptores), f"{prefijo}_base": base, f"{prefijo}_retenciones": cuota}
+
+
+def modelo_111(facturas, anio, periodo):
+    v = _retenciones(facturas, anio, periodo, "actividades_economicas", "actividades")
+    v["trabajo_retenciones"] = None  # sin nóminas en Fase 1
+    v["resultado"] = v["actividades_retenciones"]
+    return v
+
+
+def modelo_115(facturas, anio, periodo):
+    v = _retenciones(facturas, anio, periodo, "arrendamiento", "arrendamientos")
+    v["resultado"] = v["arrendamientos_retenciones"]
+    return v
+
+
+CALCULADORES = {"303": modelo_303, "111": modelo_111, "115": modelo_115}

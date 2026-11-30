@@ -30,7 +30,8 @@ RAIZ = Path(__file__).resolve().parents[2]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-from tests.agents import calculador_contable, generador_banco, generador_empresas, generador_facturas  # noqa: E402
+from tests.agents import (  # noqa: E402
+    calculador_contable, calculador_declaraciones, generador_banco, generador_empresas, generador_facturas)
 from tests.agents.estadistica import limite_superior  # noqa: E402
 
 # Interfaz pública del programa bajo prueba.
@@ -40,7 +41,7 @@ from core.errores import ErrorUsuario  # noqa: E402
 
 TABLAS_NEGOCIO = ("usuarios", "empresas", "perfiles_fiscales", "ejercicios", "cuentas", "asientos", "apuntes",
                   "config_contable", "terceros", "facturas", "lineas_iva", "retenciones", "cuentas_bancarias",
-                  "movimientos_bancarios", "reglas_conciliacion")
+                  "movimientos_bancarios", "reglas_conciliacion", "declaraciones")
 AREAS = {
     "contabilidad_sumas_y_saldos": "Balance de sumas y saldos distinto del calculador independiente (1 céntimo = fallo)",
     "validacion_asientos": "Asiento incorrecto aceptado o asiento correcto rechazado",
@@ -48,6 +49,7 @@ AREAS = {
     "acciones_deshacer": "Deshacer no devuelve exactamente el estado anterior",
     "contabilizacion_facturas": "Factura errónea que llega a contabilidad sin revisión, o factura correcta mal contabilizada",
     "conciliacion_bancaria": "Movimiento conciliado solo con una factura que no es la suya (dejarlo pendiente no es fallo)",
+    "calculo_declaraciones": "Línea de un borrador (303, 111, 115) distinta del calculador independiente (1 céntimo = fallo)",
 }
 
 
@@ -187,7 +189,7 @@ def verificar_empresa(semilla: int, n_asientos: int, areas: dict[str, Area], pro
 
 def verificar_facturas(semilla, n, emp, empresa_id, servicio, aud, areas) -> None:
     conn = servicio.conn
-    for codigo, nombre in generador_facturas.GASTOS + generador_facturas.INGRESOS:
+    for codigo, nombre in generador_facturas.GASTOS + generador_facturas.INGRESOS + generador_facturas.INVERSION:
         if not conn.execute("SELECT 1 FROM cuentas WHERE empresa_id = ? AND codigo = ?", (empresa_id, codigo)).fetchone():
             aud.modificar("crear_subcuenta", {"empresa": empresa_id, "codigo": codigo, "nombre": nombre},
                           f"[{semilla}] subcuenta {codigo}")
@@ -225,6 +227,37 @@ def verificar_facturas(semilla, n, emp, empresa_id, servicio, aud, areas) -> Non
 
 
     verificar_banco(semilla, facturas, ids, emp, empresa_id, servicio, aud, areas)
+    verificar_declaraciones(semilla, facturas, emp, empresa_id, servicio, aud.u, areas)
+
+
+def _valor(texto: str):
+    if texto == "no disponible":
+        return None
+    if "," not in texto:
+        return int(texto)
+    signo = -1 if texto.startswith("-") else 1
+    entero, dec = texto.lstrip("-").replace(".", "").split(",")
+    return signo * (int(entero) * 100 + int(dec))
+
+
+def verificar_declaraciones(semilla, facturas, emp, empresa_id, servicio, usuario, areas) -> None:
+    area = areas["calculo_declaraciones"]
+    for modelo, calcular in calculador_declaraciones.CALCULADORES.items():
+        for periodo in calculador_declaraciones.PERIODOS:
+            esperado = calcular(facturas, emp.anio, periodo)
+            tabla = servicio.consultar(usuario, "borrador_modelo", {"empresa": empresa_id, "modelo": modelo,
+                                                                     "ejercicio": emp.anio, "periodo": periodo})
+            # El identificador de cada línea no se muestra: se recupera por orden con la definición publicada.
+            obtenido = {ident: _valor(f["valor"]) for ident, f in zip(_ids(servicio, modelo, emp.anio), tabla.filas)}
+            diferencias = {k: (esperado.get(k, 0), obtenido.get(k)) for k in set(obtenido) | set(esperado)
+                           if esperado.get(k, 0) != obtenido.get(k)}
+            area.caso(not diferencias, f"[{semilla}] modelo {modelo} {periodo}: diferencias (esperado, obtenido) {diferencias}")
+
+
+def _ids(servicio, modelo, anio):
+    paquete = servicio.motor.paquete("gipuzkoa", anio)
+    definicion = next(m for m in paquete.modelos if m.codigo == modelo)
+    return [l["id"] for l in definicion.borrador["lineas"]]
 
 
 def verificar_banco(semilla, facturas, ids, emp, empresa_id, servicio, aud, areas) -> None:

@@ -1,7 +1,7 @@
 {
   "territorio": "gipuzkoa",
   "ejercicio": 2026,
-  "version": "0.2.0-desarrollo",
+  "version": "0.3.0-desarrollo",
   "estado": "desarrollo",
   "descripcion": "Paquete inicial de Gipuzkoa. Recoge solo lo indicado en SPEC.md §10. NINGÚN dato está verificado todavía contra la Hacienda Foral de Gipuzkoa.",
   "modelos": [
@@ -20,6 +20,490 @@
         "referencia": "SPEC.md §10 (documento de diseño)",
         "verificacion": "por_verificar",
         "nota": "Periodicidad (mensual/trimestral) y criterio para cada caso pendientes de verificar contra la Hacienda Foral."
+      },
+      "borrador": {
+        "lineas": [
+          {
+            "id": "devengado_4_base",
+            "descripcion": "Régimen general 4 %: base imponible",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 400,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_4_cuota",
+            "descripcion": "Régimen general 4 %: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 400,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_10_base",
+            "descripcion": "Régimen general 10 %: base imponible",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 1000,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_10_cuota",
+            "descripcion": "Régimen general 10 %: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 1000,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_21_base",
+            "descripcion": "Régimen general 21 %: base imponible",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 2100,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_21_cuota",
+            "descripcion": "Régimen general 21 %: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 2100,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "adq_intra_base",
+            "descripcion": "Adquisiciones intracomunitarias: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "adq_intra_cuota",
+            "descripcion": "Adquisiciones intracomunitarias: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "isp_base",
+            "descripcion": "Otras operaciones con inversión del sujeto pasivo: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "isp"
+                ],
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "isp_cuota",
+            "descripcion": "Otras operaciones con inversión del sujeto pasivo: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "isp"
+                ],
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "modificaciones_base",
+            "descripcion": "Modificación de bases y cuotas: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "rectificativa": true
+              }
+            }
+          },
+          {
+            "id": "modificaciones_cuota",
+            "descripcion": "Modificación de bases y cuotas: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "rectificativa": true
+              }
+            }
+          },
+          {
+            "id": "total_devengado",
+            "descripcion": "Total cuota devengada",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "devengado_4_cuota",
+                "devengado_10_cuota",
+                "devengado_21_cuota",
+                "adq_intra_cuota",
+                "isp_cuota",
+                "modificaciones_cuota"
+              ],
+              "restar": []
+            }
+          },
+          {
+            "id": "interiores_corrientes_base",
+            "descripcion": "Cuotas soportadas en operaciones interiores corrientes: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp"
+                ],
+                "deducible": true,
+                "inversion": false,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "interiores_corrientes_cuota",
+            "descripcion": "Cuotas soportadas en operaciones interiores corrientes: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp"
+                ],
+                "deducible": true,
+                "inversion": false,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "interiores_inversion_base",
+            "descripcion": "Cuotas soportadas en operaciones interiores con bienes de inversión: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp"
+                ],
+                "deducible": true,
+                "inversion": true,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "interiores_inversion_cuota",
+            "descripcion": "Cuotas soportadas en operaciones interiores con bienes de inversión: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp"
+                ],
+                "deducible": true,
+                "inversion": true,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "intra_corrientes_base",
+            "descripcion": "Adquisiciones intracomunitarias de bienes corrientes: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "inversion": false,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "intra_corrientes_cuota",
+            "descripcion": "Adquisiciones intracomunitarias de bienes corrientes: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "inversion": false,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "intra_inversion_base",
+            "descripcion": "Adquisiciones intracomunitarias de bienes de inversión: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "inversion": true,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "intra_inversion_cuota",
+            "descripcion": "Adquisiciones intracomunitarias de bienes de inversión: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "inversion": true,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "rectificacion_deducciones_base",
+            "descripcion": "Rectificación de deducciones: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp",
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "rectificativa": true
+              }
+            }
+          },
+          {
+            "id": "rectificacion_deducciones_cuota",
+            "descripcion": "Rectificación de deducciones: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp",
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "rectificativa": true
+              }
+            }
+          },
+          {
+            "id": "total_deducir",
+            "descripcion": "Total a deducir",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "interiores_corrientes_cuota",
+                "interiores_inversion_cuota",
+                "intra_corrientes_cuota",
+                "intra_inversion_cuota",
+                "rectificacion_deducciones_cuota"
+              ],
+              "restar": []
+            }
+          },
+          {
+            "id": "resultado",
+            "descripcion": "Resultado (devengado − a deducir)",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "total_devengado"
+              ],
+              "restar": [
+                "total_deducir"
+              ]
+            }
+          },
+          {
+            "id": "info_entregas_intra",
+            "descripcion": "Información: entregas intracomunitarias exentas",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "intracomunitaria"
+                ]
+              }
+            }
+          },
+          {
+            "id": "info_exentas",
+            "descripcion": "Información: otras operaciones exentas",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "exenta"
+                ]
+              }
+            }
+          },
+          {
+            "id": "info_no_sujetas_isp",
+            "descripcion": "Información: operaciones no sujetas o con inversión del sujeto pasivo",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "no_sujeta",
+                  "isp"
+                ]
+              }
+            }
+          }
+        ],
+        "fuente": {
+          "referencia": "SPEC.md §10; estructura general de la autoliquidación de IVA",
+          "verificacion": "por_verificar",
+          "nota": "Números de casilla pendientes: cotejar con el modelo 303 vigente de la Hacienda Foral de Gipuzkoa."
+        },
+        "contabilizacion": "iva"
       }
     },
     {
@@ -63,6 +547,80 @@
         "referencia": "SPEC.md §10 (documento de diseño)",
         "verificacion": "por_verificar",
         "nota": "Periodicidad pendiente de verificar."
+      },
+      "borrador": {
+        "lineas": [
+          {
+            "id": "trabajo_retenciones",
+            "descripcion": "Rendimientos del trabajo: retenciones (módulo de nóminas, Fase 2)",
+            "casilla": null,
+            "suma": {
+              "origen": "nominas",
+              "campo": "cuota",
+              "filtro": {}
+            }
+          },
+          {
+            "id": "actividades_perceptores",
+            "descripcion": "Rendimientos de actividades económicas: número de perceptores",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "perceptores",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "actividades_base",
+            "descripcion": "Rendimientos de actividades económicas: importe de las percepciones",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "base",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "actividades_retenciones",
+            "descripcion": "Rendimientos de actividades económicas: retenciones e ingresos a cuenta",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "cuota",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "resultado",
+            "descripcion": "Total a ingresar",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "trabajo_retenciones",
+                "actividades_retenciones"
+              ],
+              "restar": []
+            }
+          }
+        ],
+        "fuente": {
+          "referencia": "SPEC.md §10; estructura general de la autoliquidación de IVA",
+          "verificacion": "por_verificar",
+          "nota": "Números de casilla pendientes de cotejar con el modelo 111 de Gipuzkoa."
+        },
+        "contabilizacion": "retenciones"
       }
     },
     {
@@ -102,6 +660,69 @@
         "referencia": "SPEC.md §10 (documento de diseño)",
         "verificacion": "por_verificar",
         "nota": "Aplica al arrendatario obligado a retener; periodicidad pendiente de verificar."
+      },
+      "borrador": {
+        "lineas": [
+          {
+            "id": "arrendamientos_perceptores",
+            "descripcion": "Arrendamientos de inmuebles urbanos: número de perceptores",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "perceptores",
+              "filtro": {
+                "clave": [
+                  "arrendamiento"
+                ]
+              }
+            }
+          },
+          {
+            "id": "arrendamientos_base",
+            "descripcion": "Arrendamientos de inmuebles urbanos: importe de las percepciones",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "base",
+              "filtro": {
+                "clave": [
+                  "arrendamiento"
+                ]
+              }
+            }
+          },
+          {
+            "id": "arrendamientos_retenciones",
+            "descripcion": "Arrendamientos de inmuebles urbanos: retenciones e ingresos a cuenta",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "cuota",
+              "filtro": {
+                "clave": [
+                  "arrendamiento"
+                ]
+              }
+            }
+          },
+          {
+            "id": "resultado",
+            "descripcion": "Total a ingresar",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "arrendamientos_retenciones"
+              ],
+              "restar": []
+            }
+          }
+        ],
+        "fuente": {
+          "referencia": "SPEC.md §10; estructura general de la autoliquidación de IVA",
+          "verificacion": "por_verificar",
+          "nota": "Números de casilla pendientes de cotejar con el modelo 115 de Gipuzkoa."
+        },
+        "contabilizacion": "retenciones"
       }
     },
     {

@@ -271,3 +271,22 @@ CREATE TABLE IF NOT EXISTS reglas_conciliacion (
     subcuenta TEXT NOT NULL,
     UNIQUE (empresa_id, patron)
 );
+
+-- ================================================================ Versión 3 (Fase 1: modelos)
+-- Declaraciones presentadas: foto del borrador tal como se presentó.
+CREATE TABLE IF NOT EXISTS declaraciones (
+    id INTEGER PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id),
+    modelo TEXT NOT NULL,
+    ejercicio INTEGER NOT NULL,
+    periodo TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'presentada' CHECK (estado IN ('presentada')),
+    fecha_presentacion TEXT NOT NULL,
+    justificante TEXT,                 -- huella SHA-256 del justificante
+    resultado INTEGER NOT NULL,
+    lineas TEXT NOT NULL,              -- JSON con las líneas del borrador
+    paquete TEXT NOT NULL,             -- territorio/ejercicio y versión del paquete normativo usado
+    asiento_id INTEGER REFERENCES asientos(id),
+    asiento_pago_id INTEGER REFERENCES asientos(id),
+    UNIQUE (empresa_id, modelo, ejercicio, periodo)
+);

@@ -80,6 +80,7 @@ class Tabla:
     columnas: tuple[Columna, ...]
     filas: list[dict[str, Any]]
     origen: str
+    avisos: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

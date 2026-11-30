@@ -104,3 +104,20 @@ def test_detecta_conciliacion_con_factura_equivocada(monkeypatch):
     monkeypatch.setattr(banking, "proponer_conciliacion", temeraria)
     r = ejecutar.ejecutar(empresas=8, asientos=5, semilla=4, facturas=200)
     assert r["areas"]["conciliacion_bancaria"]["fallos"] > 0
+
+
+def test_detecta_error_en_borrador_303(monkeypatch):
+    from core import tax
+
+    original = tax._datos
+
+    def sin_inversion(*a, **k):
+        datos = original(*a, **k)
+        for fila in datos["iva"]:
+            fila["inversion"] = False  # error: los bienes de inversión van como gasto corriente
+        return datos
+
+    monkeypatch.setattr(tax, "_datos", sin_inversion)
+    r = ejecutar.ejecutar(empresas=4, asientos=5, semilla=6, facturas=200)
+    assert r["areas"]["calculo_declaraciones"]["fallos"] > 0
+    assert any("interiores_inversion" in e for e in r["areas"]["calculo_declaraciones"]["ejemplos_fallo"])

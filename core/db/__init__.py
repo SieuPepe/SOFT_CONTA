@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from importlib import resources
 from typing import Iterator
 
-VERSION_ESQUEMA = 2
+VERSION_ESQUEMA = 3
 
 # Tablas de negocio con trazabilidad y deshacer automáticos.
 TABLAS_AUDITADAS = (
@@ -26,6 +26,7 @@ TABLAS_AUDITADAS = (
     "cuentas_bancarias",
     "movimientos_bancarios",
     "reglas_conciliacion",
+    "declaraciones",
 )
 
 

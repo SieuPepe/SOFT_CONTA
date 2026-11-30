@@ -51,6 +51,8 @@ def imprimir_tabla(t: Tabla) -> None:
     if not filas:
         print("(sin datos)")
     print(f"\nOrigen: {t.origen}")
+    for aviso in t.avisos:
+        print(f"AVISO: {aviso}")
 
 
 def imprimir(valor) -> None:
