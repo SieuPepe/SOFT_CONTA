@@ -1,0 +1,240 @@
+"""Batería de verificación por agentes (SPEC §13) — Fase 0.
+
+Uso:
+    python -m tests.agents.ejecutar --empresas 20 --asientos 150 --semilla 1 --informe informes/
+
+Los agentes solo usan la interfaz pública del programa (el catálogo de
+acciones a través de ``Servicio``) y leen la base de datos con SQL directo
+para observar efectos. Sus criterios (cálculos esperados) son propios.
+
+Áreas en Fase 0 (todas con 0 fallos admitidos):
+* contabilidad_sumas_y_saldos — balance del programa = calculador independiente.
+* validacion_asientos — el programa acepta lo correcto y rechaza lo incorrecto.
+* acciones_confirmacion — proponer no cambia datos; confirmar deja trazabilidad.
+* acciones_deshacer — deshacer devuelve la base de datos exactamente al estado anterior.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+import tempfile
+import time
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+
+from tests.agents import calculador_contable, generador_empresas  # noqa: E402
+from tests.agents.estadistica import limite_superior  # noqa: E402
+
+# Interfaz pública del programa bajo prueba.
+from core.actions import Servicio, instalar  # noqa: E402
+from core.db import conectar  # noqa: E402
+from core.errores import ErrorUsuario  # noqa: E402
+
+TABLAS_NEGOCIO = ("usuarios", "empresas", "perfiles_fiscales", "ejercicios", "cuentas", "asientos", "apuntes")
+AREAS = {
+    "contabilidad_sumas_y_saldos": "Balance de sumas y saldos distinto del calculador independiente (1 céntimo = fallo)",
+    "validacion_asientos": "Asiento incorrecto aceptado o asiento correcto rechazado",
+    "acciones_confirmacion": "Cambio de datos sin confirmación o sin registro de trazabilidad",
+    "acciones_deshacer": "Deshacer no devuelve exactamente el estado anterior",
+}
+
+
+@dataclass
+class Area:
+    casos: int = 0
+    fallos: list[str] = field(default_factory=list)
+
+    def caso(self, ok: bool, descripcion: str) -> None:
+        self.casos += 1
+        if not ok:
+            self.fallos.append(descripcion)
+
+
+def foto(conn) -> dict:
+    return {t: [tuple(f) for f in conn.execute(f"SELECT * FROM {t} ORDER BY id")] for t in TABLAS_NEGOCIO}
+
+
+def n_operaciones(conn) -> int:
+    return conn.execute("SELECT COUNT(*) FROM operaciones").fetchone()[0]
+
+
+class Auditor:
+    """Ejecuta modificaciones vigilando confirmación, trazabilidad y deshacer."""
+
+    def __init__(self, servicio: Servicio, usuario, areas: dict[str, Area], rnd: random.Random, prob_deshacer: float):
+        self.s, self.u, self.areas, self.rnd, self.prob = servicio, usuario, areas, rnd, prob_deshacer
+        self.conn = servicio.conn
+
+    def modificar(self, accion: str, parametros: dict, etiqueta: str):
+        conf = self.areas["acciones_confirmacion"]
+        antes = foto(self.conn)
+        ops = n_operaciones(self.conn)
+        cambios_conn = self.conn.total_changes
+        try:
+            propuesta = self.s.proponer(self.u, accion, parametros)
+        except ErrorUsuario:
+            conf.caso(self.conn.total_changes == cambios_conn and foto(self.conn) == antes,
+                      f"{etiqueta}: una propuesta rechazada cambió datos")
+            raise
+        conf.caso(self.conn.total_changes == cambios_conn and foto(self.conn) == antes,
+                  f"{etiqueta}: proponer cambió datos sin confirmación")
+        resultado = self.s.confirmar(self.u, propuesta.token)
+        op = self.conn.execute("SELECT * FROM operaciones WHERE id = ?", (resultado.operacion_id,)).fetchone()
+        registrado = (
+            n_operaciones(self.conn) == ops + 1 and op is not None and op["accion"] == accion
+            and op["usuario_id"] == self.u.id and json.loads(op["resumen"]) == propuesta.resumen
+            and self.conn.execute("SELECT COUNT(*) FROM cambios WHERE operacion_id = ?", (op["id"],)).fetchone()[0] > 0
+        )
+        conf.caso(registrado, f"{etiqueta}: la operación no quedó bien registrada")
+
+        if self.rnd.random() < self.prob:
+            des = self.areas["acciones_deshacer"]
+            despues = foto(self.conn)
+            try:
+                self.s.ejecutar_confirmado(self.u, "deshacer_operacion", {"operacion": resultado.operacion_id})
+                des.caso(foto(self.conn) == antes, f"{etiqueta}: deshacer no restauró el estado anterior")
+            except ErrorUsuario as exc:
+                des.caso(False, f"{etiqueta}: no se pudo deshacer ({exc})")
+                return resultado
+            # Rehacer para seguir con el escenario previsto.
+            resultado = self.s.ejecutar_confirmado(self.u, accion, parametros)
+            des.caso(_sin_ids(foto(self.conn)) == _sin_ids(despues), f"{etiqueta}: rehacer tras deshacer no dio lo mismo")
+        return resultado
+
+
+def _sin_ids(f: dict) -> dict:
+    return {t: sorted(fila[1:] for fila in filas) for t, filas in f.items() if t not in ("asientos", "apuntes")} | {
+        "n_asientos": len(f["asientos"]), "n_apuntes": len(f["apuntes"])}
+
+
+def verificar_empresa(semilla: int, n_asientos: int, areas: dict[str, Area], prob_deshacer: float, csv_dir: Path) -> None:
+    emp = generador_empresas.generar(semilla, n_asientos)
+    rnd = random.Random(semilla * 7919)
+    conn = conectar(":memory:")
+    admin = instalar(conn, "agente")
+    servicio = Servicio(conn)
+    aud = Auditor(servicio, admin, areas, rnd, prob_deshacer)
+    val = areas["validacion_asientos"]
+
+    empresa_id = aud.modificar("alta_empresa", {
+        "nif": emp.nif, "razon_social": emp.razon_social, "domicilio_social": "Dirección sintética",
+        "territorio": "gipuzkoa"}, f"[{semilla}] alta").valor
+    aud.modificar("abrir_ejercicio", {"empresa": empresa_id, "ejercicio": emp.anio}, f"[{semilla}] ejercicio")
+    saldos_en = {c for c, *_ in emp.saldos_iniciales}
+    for codigo, nombre in emp.subcuentas:
+        if codigo not in saldos_en:
+            aud.modificar("crear_subcuenta", {"empresa": empresa_id, "codigo": codigo, "nombre": nombre},
+                          f"[{semilla}] subcuenta {codigo}")
+    if emp.saldos_iniciales:
+        ruta = csv_dir / f"saldos_{semilla}.csv"
+        lineas = ["subcuenta;nombre;debe;haber"] + [
+            f"{c};{n};{_csv(d)};{_csv(h)}" for c, n, d, h in emp.saldos_iniciales]
+        ruta.write_text("\n".join(lineas) + "\n", "utf-8")
+        aud.modificar("importar_saldos_iniciales", {"empresa": empresa_id, "ejercicio": emp.anio, "fichero": str(ruta)},
+                      f"[{semilla}] saldos iniciales")
+
+    aceptados = []
+    for n, a in enumerate(emp.asientos, start=1):
+        etiqueta = f"[{semilla}] asiento {n} ({a.motivo or 'correcto'})"
+        params = {"empresa": empresa_id, "fecha": a.fecha.isoformat(), "concepto": a.concepto, "lineas": a.lineas}
+        try:
+            aud.modificar("registrar_asiento", params, etiqueta)
+            aceptado = True
+        except ErrorUsuario:
+            aceptado = False
+        val.caso(aceptado == (a.esperado == "aceptar"),
+                 f"{etiqueta}: esperado {a.esperado}, el programa {'aceptó' if aceptado else 'rechazó'}")
+        if aceptado:
+            aceptados.append(a)
+
+    sys_area = areas["contabilidad_sumas_y_saldos"]
+    cortes = [None] + [date(emp.anio, 1, 1) + timedelta(days=rnd.randint(0, 364)) for _ in range(2)]
+    for hasta in cortes:
+        for nivel, digitos in (("subcuenta", None), ("cuenta", 3), ("grupo", 1)):
+            esperado = calculador_contable.sumas_y_saldos(emp, aceptados, hasta, digitos)
+            params = {"empresa": empresa_id, "ejercicio": emp.anio, "nivel": nivel}
+            if hasta:
+                params["hasta"] = hasta.isoformat()
+            tabla = servicio.consultar(admin, "sumas_y_saldos", params)
+            obtenido = {f["codigo"]: (f["debe"], f["haber"]) for f in tabla.filas}
+            saldos_ok = all(
+                f["saldo_deudor"] - f["saldo_acreedor"] == f["debe"] - f["haber"]
+                and min(f["saldo_deudor"], f["saldo_acreedor"]) == 0 for f in tabla.filas)
+            sys_area.caso(obtenido == esperado and saldos_ok,
+                          f"[{semilla}] sumas y saldos nivel {nivel} hasta {hasta}: difiere del calculador")
+    conn.close()
+
+
+def _csv(centimos: int) -> str:
+    return "" if not centimos else f"{centimos // 100},{centimos % 100:02d}"
+
+
+def informe(areas: dict[str, Area], parametros: dict, segundos: float) -> dict:
+    resultado = {"fecha": date.today().isoformat(), "parametros": parametros, "segundos": round(segundos, 1), "areas": {}}
+    for nombre, a in areas.items():
+        resultado["areas"][nombre] = {
+            "definicion_fallo": AREAS[nombre],
+            "casos": a.casos,
+            "fallos": len(a.fallos),
+            "fallos_admitidos": 0,
+            "tasa_error_max_95": limite_superior(a.casos, len(a.fallos)),
+            "ejemplos_fallo": a.fallos[:20],
+        }
+    resultado["aprobado"] = all(a.casos > 0 and not a.fallos for a in areas.values())
+    return resultado
+
+
+def informe_markdown(r: dict) -> str:
+    lineas = [f"# Informe de verificación — {r['fecha']}", "",
+              f"Resultado: **{'APROBADO' if r['aprobado'] else 'RECHAZADO'}**  ",
+              f"Parámetros: {r['parametros']} · Duración: {r['segundos']} s", "",
+              "| Área | Casos | Fallos | Admitidos | Tasa de error máx. (95 %) |", "| --- | --- | --- | --- | --- |"]
+    for nombre, a in r["areas"].items():
+        lineas.append(f"| {nombre} | {a['casos']} | {a['fallos']} | {a['fallos_admitidos']} | "
+                      f"{a['tasa_error_max_95'] * 100:.3f} % |")
+    lineas += ["", "Límite superior unilateral de Clopper-Pearson al 95 % (≈ 3/n sin fallos).", ""]
+    for nombre, a in r["areas"].items():
+        if a["ejemplos_fallo"]:
+            lineas.append(f"## Fallos en {nombre}")
+            lineas += [f"- {e}" for e in a["ejemplos_fallo"]]
+    return "\n".join(lineas) + "\n"
+
+
+def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 0.2) -> dict:
+    areas = {n: Area() for n in AREAS}
+    inicio = time.time()
+    with tempfile.TemporaryDirectory() as tmp:
+        for i in range(empresas):
+            verificar_empresa(semilla * 100_003 + i, asientos, areas, prob_deshacer, Path(tmp))
+    return informe(areas, {"empresas": empresas, "asientos": asientos, "semilla": semilla,
+                           "prob_deshacer": prob_deshacer}, time.time() - inicio)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--empresas", type=int, default=20)
+    ap.add_argument("--asientos", type=int, default=150)
+    ap.add_argument("--semilla", type=int, default=1)
+    ap.add_argument("--prob-deshacer", type=float, default=0.2)
+    ap.add_argument("--informe", type=Path, default=None, help="Carpeta donde guardar el informe")
+    args = ap.parse_args(argv)
+    r = ejecutar(args.empresas, args.asientos, args.semilla, args.prob_deshacer)
+    texto = informe_markdown(r)
+    print(texto)
+    if args.informe:
+        args.informe.mkdir(parents=True, exist_ok=True)
+        (args.informe / "verificacion.json").write_text(json.dumps(r, indent=2, ensure_ascii=False), "utf-8")
+        (args.informe / "verificacion.md").write_text(texto, "utf-8")
+    return 0 if r["aprobado"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

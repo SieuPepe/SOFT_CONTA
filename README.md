@@ -1,0 +1,28 @@
+# SOFT_CONTA — Gestión económico-fiscal local para PyMEs
+
+Programa de escritorio local de contabilidad y fiscalidad para sociedades con
+domicilio fiscal en Gipuzkoa (multiterritorio desde el diseño).
+
+- Especificación: [`SPEC.md`](SPEC.md) · Reglas para agentes: [`AGENTS.md`](AGENTS.md)
+- Estado actual: **Fase 0 (base)** — ver [`docs/FASE0.md`](docs/FASE0.md)
+- Decisiones pendientes: [`docs/DECISIONES_PENDIENTES.md`](docs/DECISIONES_PENDIENTES.md)
+
+## Requisitos
+
+Python 3.11 o superior. Sin otras dependencias (pytest solo para pruebas).
+
+## Uso rápido
+
+```
+python -m app instalar --admin ana
+python -m app --usuario ana acciones
+python -m app --usuario ana ayuda importar_asientos
+```
+
+## Pruebas
+
+```
+python -m pip install pytest
+python -m pytest
+python -m tests.agents.ejecutar --empresas 40 --asientos 150
+```

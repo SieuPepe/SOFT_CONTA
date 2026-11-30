@@ -1,0 +1,73 @@
+{
+  "territorio": "gipuzkoa",
+  "ejercicio": 2026,
+  "version": "0.1.0-desarrollo",
+  "estado": "desarrollo",
+  "descripcion": "Paquete inicial de Gipuzkoa. Recoge solo lo indicado en SPEC.md §10. NINGÚN dato está verificado todavía contra la Hacienda Foral de Gipuzkoa.",
+  "modelos": [
+    {
+      "codigo": "303",
+      "nombre": "IVA. Autoliquidación periódica",
+      "aplica_si": {"campo": "regimen_iva", "en": ["general", "criterio_caja"]},
+      "periodicidad": [],
+      "fuente": {"referencia": "SPEC.md §10 (documento de diseño)", "verificacion": "por_verificar",
+                 "nota": "Periodicidad (mensual/trimestral) y criterio para cada caso pendientes de verificar contra la Hacienda Foral."}
+    },
+    {
+      "codigo": "390",
+      "nombre": "IVA. Declaración resumen anual",
+      "aplica_si": {"campo": "regimen_iva", "en": ["general", "criterio_caja"]},
+      "periodicidad": [{"valor": "anual"}],
+      "fuente": {"referencia": "SPEC.md §10 (documento de diseño)", "verificacion": "por_verificar",
+                 "nota": "Verificar si existen exoneraciones (p. ej. por SII) en Gipuzkoa."}
+    },
+    {
+      "codigo": "111",
+      "nombre": "Retenciones e ingresos a cuenta: trabajo y actividades económicas",
+      "aplica_si": {"alguna": [{"campo": "tiene_empleados", "es": true}, {"campo": "paga_profesionales", "es": true}]},
+      "periodicidad": [],
+      "fuente": {"referencia": "SPEC.md §10 (documento de diseño)", "verificacion": "por_verificar",
+                 "nota": "Periodicidad pendiente de verificar."}
+    },
+    {
+      "codigo": "190",
+      "nombre": "Resumen anual de retenciones: trabajo y actividades económicas",
+      "aplica_si": {"alguna": [{"campo": "tiene_empleados", "es": true}, {"campo": "paga_profesionales", "es": true}]},
+      "periodicidad": [{"valor": "anual"}],
+      "fuente": {"referencia": "SPEC.md §10 (documento de diseño)", "verificacion": "por_verificar"}
+    },
+    {
+      "codigo": "115",
+      "nombre": "Retenciones e ingresos a cuenta: arrendamiento de inmuebles urbanos",
+      "aplica_si": {"campo": "tiene_alquileres", "es": true},
+      "periodicidad": [],
+      "fuente": {"referencia": "SPEC.md §10 (documento de diseño)", "verificacion": "por_verificar",
+                 "nota": "Aplica al arrendatario obligado a retener; periodicidad pendiente de verificar."}
+    },
+    {
+      "codigo": "180",
+      "nombre": "Resumen anual de retenciones: arrendamiento de inmuebles urbanos",
+      "aplica_si": {"campo": "tiene_alquileres", "es": true},
+      "periodicidad": [{"valor": "anual"}],
+      "fuente": {"referencia": "SPEC.md §10 (documento de diseño)", "verificacion": "por_verificar"}
+    },
+    {
+      "codigo": "200",
+      "nombre": "Impuesto sobre Sociedades",
+      "aplica_si": {"campo": "forma_juridica", "en": ["SA", "SL", "SAL", "SLL", "cooperativa", "otra"]},
+      "periodicidad": [{"valor": "anual"}],
+      "fuente": {"referencia": "SPEC.md §10 (OF 259/2026 según documento de diseño)", "verificacion": "por_verificar",
+                 "nota": "Verificar el modelo aplicable por tipo de entidad (200/220/20G/22G) y el régimen de cooperativas."}
+    }
+  ],
+  "plazos": [],
+  "tablas": {},
+  "indice_normativo": [],
+  "pendientes": [
+    {"tema": "Plazos oficiales de presentación 2026", "motivo": "No se incluyen hasta verificarlos contra el calendario oficial de la Hacienda Foral de Gipuzkoa."},
+    {"tema": "Modelos 220, 20G y 22G", "motivo": "Falta saber a qué perfiles aplican (SPEC §10)."},
+    {"tema": "Modelos 193, 123, 232, censales, 720 y 721", "motivo": "Dependen de datos del perfil aún no recogidos (SPEC §10: «según perfil»)."},
+    {"tema": "Exención de 347 y 349 con TicketBAI", "motivo": "Regla indicada en SPEC §10; pendiente de verificar y de modelar."},
+    {"tema": "Pagos a cuenta del Impuesto sobre Sociedades", "motivo": "Régimen foral pendiente de confirmar (SPEC §15). No asumir el 202 estatal."}
+  ]
+}

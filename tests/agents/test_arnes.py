@@ -1,0 +1,74 @@
+"""El arnés debe aprobar el programa correcto y SUSPENDER versiones con fallos inyectados."""
+
+import pytest
+
+from core import accounting
+from tests.agents import ejecutar
+from tests.agents.estadistica import limite_superior
+
+
+def test_estadistica():
+    assert abs(limite_superior(3000, 0) - 0.000998) < 1e-5  # ≈ 3/n
+    assert limite_superior(100, 0) < limite_superior(100, 1) < limite_superior(100, 5)
+    assert abs(limite_superior(10, 1) - 0.3942) < 1e-3     # valor de tabla Clopper-Pearson
+
+
+def test_programa_correcto_aprueba():
+    r = ejecutar.ejecutar(empresas=4, asientos=80, semilla=7)
+    assert r["aprobado"], r
+
+
+def test_detecta_error_de_un_centimo(monkeypatch):
+    original = accounting.sumas_y_saldos
+
+    def erroneo(*a, **k):
+        filas = original(*a, **k)
+        if filas:
+            filas[-1]["haber"] += 1
+        return filas
+
+    monkeypatch.setattr(accounting, "sumas_y_saldos", erroneo)
+    r = ejecutar.ejecutar(empresas=2, asientos=30, semilla=3)
+    assert not r["aprobado"]
+    assert r["areas"]["contabilidad_sumas_y_saldos"]["fallos"] > 0
+
+
+def test_detecta_asiento_descuadrado_aceptado(monkeypatch):
+    original = accounting.validar_asiento
+
+    def permisivo(conn, empresa_id, fecha, concepto, lineas, *a, **k):
+        debe = sum(l.debe for l in lineas)
+        haber = sum(l.haber for l in lineas)
+        if debe != haber and len(lineas) >= 2:
+            ultimo = lineas[-1]
+            lado = "debe" if ultimo.debe else "haber"
+            ajuste = haber - debe if lado == "debe" else debe - haber
+            nuevo = accounting.Linea(ultimo.subcuenta, ultimo.debe + (ajuste if lado == "debe" else 0),
+                                     ultimo.haber + (ajuste if lado == "haber" else 0), ultimo.concepto)
+            if nuevo.debe > 0 or nuevo.haber > 0:
+                lineas = lineas[:-1] + [nuevo]
+        return original(conn, empresa_id, fecha, concepto, lineas, *a, **k)
+
+    monkeypatch.setattr(accounting, "validar_asiento", permisivo)
+    r = ejecutar.ejecutar(empresas=3, asientos=60, semilla=5)
+    assert r["areas"]["validacion_asientos"]["fallos"] > 0
+
+
+def test_detecta_cambio_sin_confirmacion():
+    from core.actions import catalogo
+
+    accion = catalogo.CATALOGO.obtener("crear_subcuenta")
+    original = accion.validar
+
+    def validar_con_escritura(ctx, p):
+        plan = original(ctx, p)
+        # Un fallo grave: escribir durante la propuesta. Los disparadores lo impiden.
+        ctx.conn.execute("UPDATE usuarios SET activo = 1")
+        return plan
+
+    object.__setattr__(accion, "validar", validar_con_escritura)
+    try:
+        with pytest.raises(Exception, match="acción confirmada"):
+            ejecutar.ejecutar(empresas=1, asientos=5, semilla=1)
+    finally:
+        object.__setattr__(accion, "validar", original)

@@ -1,0 +1,39 @@
+name: Verificación
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pruebas:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - name: Pruebas unitarias, de agentes y de regresión
+        run: python -m pytest
+
+  bateria-agentes:
+    # SPEC §13: un solo fallo en un área de 0 fallos admitidos bloquea el merge.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Batería de verificación por agentes
+        run: python -m tests.agents.ejecutar --empresas 40 --asientos 150 --semilla ${{ github.run_number }} --informe informes
+      - name: Guardar informe de verificación
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-verificacion
+          path: informes/

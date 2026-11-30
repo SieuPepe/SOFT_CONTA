@@ -1,0 +1,20 @@
+[project]
+name = "soft-conta"
+version = "0.1.0"
+description = "Gestión económico-fiscal local para PyMEs (Fase 0: base)"
+requires-python = ">=3.11"
+# Fase 0 sin dependencias de ejecución: solo biblioteca estándar (P9: ligero).
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["app*", "core*", "rules*", "ai*", "server*", "admin*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.setuptools.package-data]
+core = ["db/*.sql", "accounting/*.csv"]
