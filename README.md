@@ -4,7 +4,7 @@ Programa de escritorio local de contabilidad y fiscalidad para sociedades con
 domicilio fiscal en Gipuzkoa (multiterritorio desde el diseño).
 
 - Especificación: [`SPEC.md`](SPEC.md) · Reglas para agentes: [`AGENTS.md`](AGENTS.md)
-- Estado actual: **Fase 0 (base)** — ver [`docs/FASE0.md`](docs/FASE0.md)
+- Estado actual: **Fase 1 (MVP) en curso** — ver [`docs/FASE1.md`](docs/FASE1.md) (Fase 0: [`docs/FASE0.md`](docs/FASE0.md))
 - Decisiones pendientes: [`docs/DECISIONES_PENDIENTES.md`](docs/DECISIONES_PENDIENTES.md)
 
 ## Requisitos
