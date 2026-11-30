@@ -88,3 +88,19 @@ def test_detecta_factura_dudosa_contabilizada(monkeypatch):
     r = ejecutar.ejecutar(empresas=4, asientos=10, semilla=2, facturas=150)
     assert r["areas"]["contabilizacion_facturas"]["fallos"] > 0
     assert any("NIF" in e for e in r["areas"]["contabilizacion_facturas"]["ejemplos_fallo"])
+
+
+def test_detecta_conciliacion_con_factura_equivocada(monkeypatch):
+    from core import banking
+
+    def temeraria(conn, empresa_id, mov, cuenta, reglas, excluidas):
+        posibles = [f for f in banking.facturas_candidatas(conn, empresa_id, mov) if f["id"] not in excluidas]
+        if not posibles:
+            return None
+        f = posibles[-1]  # elige sin comprobar que sea la única ni mirar el concepto
+        columna = "subcuenta_cliente" if f["tipo"] == "emitida" else "subcuenta_proveedor"
+        return banking._conciliacion(conn, empresa_id, mov, cuenta, f[columna], f["id"], "x", "x")
+
+    monkeypatch.setattr(banking, "proponer_conciliacion", temeraria)
+    r = ejecutar.ejecutar(empresas=8, asientos=5, semilla=4, facturas=200)
+    assert r["areas"]["conciliacion_bancaria"]["fallos"] > 0

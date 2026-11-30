@@ -48,20 +48,24 @@ def generar(semilla: int, n: int, anio: int = 2026) -> list[FacturaSintetica]:
     clientes = [(cif_aleatorio(rnd), f"Cliente {i} SA", rnd.choice(INGRESOS)[0]) for i in range(4)]
     facturas = []
     num_emitida = 0
+    previas: dict[bool, list] = {}
     for k in range(n):
         emitida = rnd.random() < 0.3
         fecha = date(anio, 1, 1) + timedelta(days=rnd.randint(0, 364))
         nif, nombre, contrapartida = rnd.choice(clientes if emitida else proveedores)
         lineas, movs = [], {}
         base_total = cuota_total = 0
-        for tipo in rnd.sample(TIPOS_IVA, rnd.randint(1, 2)):
-            base = rnd.randint(100, 500_000)
+        # Adversario: a veces se repiten exactamente los importes de una factura anterior.
+        repetir = previas.get(emitida) if rnd.random() < 0.15 else None
+        esquema = repetir or [(t, rnd.randint(100, 500_000)) for t in rnd.sample(TIPOS_IVA, rnd.randint(1, 2))]
+        previas[emitida] = esquema
+        for tipo, base in esquema:
             c = cuota(base, tipo)
             lineas.append({"clave": "sujeta", "base": texto(base), "tipo_iva": str(tipo), "cuota": texto(c)})
             base_total += base
             cuota_total += c
         retenciones, ret = [], 0
-        if not emitida and rnd.random() < 0.25:
+        if not emitida and not repetir and rnd.random() < 0.25:
             tipo_ret = rnd.choice((7, 15, 19))
             ret = cuota(base_total, tipo_ret)
             clave = "arrendamiento" if tipo_ret == 19 else "actividades_economicas"

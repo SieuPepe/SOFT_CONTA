@@ -30,7 +30,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-from tests.agents import calculador_contable, generador_empresas, generador_facturas  # noqa: E402
+from tests.agents import calculador_contable, generador_banco, generador_empresas, generador_facturas  # noqa: E402
 from tests.agents.estadistica import limite_superior  # noqa: E402
 
 # Interfaz pública del programa bajo prueba.
@@ -47,6 +47,7 @@ AREAS = {
     "acciones_confirmacion": "Cambio de datos sin confirmación o sin registro de trazabilidad",
     "acciones_deshacer": "Deshacer no devuelve exactamente el estado anterior",
     "contabilizacion_facturas": "Factura errónea que llega a contabilidad sin revisión, o factura correcta mal contabilizada",
+    "conciliacion_bancaria": "Movimiento conciliado solo con una factura que no es la suya (dejarlo pendiente no es fallo)",
 }
 
 
@@ -223,6 +224,43 @@ def verificar_facturas(semilla, n, emp, empresa_id, servicio, aud, areas) -> Non
                   f"{etiqueta}: esperado {f.asiento}, obtenido {sorted(obtenido)} (estado {fila['estado']})")
 
 
+    verificar_banco(semilla, facturas, ids, emp, empresa_id, servicio, aud, areas)
+
+
+def verificar_banco(semilla, facturas, ids, emp, empresa_id, servicio, aud, areas) -> None:
+    conn = servicio.conn
+    pagos = []
+    for f, fid in zip(facturas, ids):
+        fila = conn.execute("SELECT estado, total FROM facturas WHERE id = ?", (fid,)).fetchone()
+        if fila["estado"] == "contabilizada":
+            p = f.parametros
+            pagos.append((fid, p["tipo"], date.fromisoformat(p["fecha"]), fila["total"], p["nombre"],
+                          f"{p.get('serie', '')}{p['numero']}"))
+    movimientos, esperado = generador_banco.generar(semilla * 13 + 5, pagos, emp.anio)
+    cuenta = aud.modificar("alta_cuenta_bancaria", {"empresa": empresa_id, "iban": generador_banco.IBAN,
+                                                     "nombre": "Banco agente"}, f"[{semilla}] alta banco").valor
+    ruta = Path(tempfile.gettempdir()) / f"n43_{semilla}_{id(conn)}.txt"
+    ruta.write_text(generador_banco.fichero_norma43(movimientos), "latin-1")
+    try:
+        ids_mov = aud.modificar("importar_extracto", {"empresa": empresa_id, "cuenta": cuenta, "fichero": str(ruta)},
+                                f"[{semilla}] extracto").valor
+        try:
+            aud.modificar("conciliar_banco", {"empresa": empresa_id}, f"[{semilla}] conciliar")
+        except ErrorUsuario:
+            pass  # ningún movimiento con candidato claro
+    finally:
+        ruta.unlink(missing_ok=True)
+    area = areas["conciliacion_bancaria"]
+    for mid, factura_esperada, (fecha, importe, concepto) in zip(ids_mov, esperado, movimientos):
+        fila = conn.execute("SELECT estado, factura_id FROM movimientos_bancarios WHERE id = ?", (mid,)).fetchone()
+        ok = fila["factura_id"] is None or fila["factura_id"] == factura_esperada
+        area.caso(ok, f"[{semilla}] movimiento {fecha} {importe} «{concepto}»: conciliado con la factura "
+                      f"{fila['factura_id']}, debía ser {factura_esperada}")
+    area.conciliados = getattr(area, "conciliados", 0) + sum(
+        1 for mid in ids_mov if conn.execute("SELECT factura_id FROM movimientos_bancarios WHERE id = ?", (mid,)).fetchone()[0])
+    area.pagos = getattr(area, "pagos", 0) + sum(1 for e in esperado if e)
+
+
 def _csv(centimos: int) -> str:
     return "" if not centimos else f"{centimos // 100},{centimos % 100:02d}"
 
@@ -238,6 +276,9 @@ def informe(areas: dict[str, Area], parametros: dict, segundos: float) -> dict:
             "tasa_error_max_95": limite_superior(a.casos, len(a.fallos)),
             "ejemplos_fallo": a.fallos[:20],
         }
+    banco = areas.get("conciliacion_bancaria")
+    if banco is not None and getattr(banco, "pagos", 0):
+        resultado["areas"]["conciliacion_bancaria"]["cobertura_automatica"] = round(banco.conciliados / banco.pagos, 4)
     resultado["aprobado"] = all(a.casos > 0 and not a.fallos for a in areas.values())
     return resultado
 
@@ -251,6 +292,10 @@ def informe_markdown(r: dict) -> str:
         lineas.append(f"| {nombre} | {a['casos']} | {a['fallos']} | {a['fallos_admitidos']} | "
                       f"{a['tasa_error_max_95'] * 100:.3f} % |")
     lineas += ["", "Límite superior unilateral de Clopper-Pearson al 95 % (≈ 3/n sin fallos).", ""]
+    cobertura = r["areas"].get("conciliacion_bancaria", {}).get("cobertura_automatica")
+    if cobertura is not None:
+        lineas += [f"Cobros/pagos de facturas conciliados automáticamente: {cobertura * 100:.1f} % "
+                   "(el resto queda pendiente para revisión manual; no es fallo).", ""]
     for nombre, a in r["areas"].items():
         if a["ejemplos_fallo"]:
             lineas.append(f"## Fallos en {nombre}")

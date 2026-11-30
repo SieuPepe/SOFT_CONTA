@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Batería de verificación por agentes
-        run: python -m tests.agents.ejecutar --empresas 40 --asientos 150 --semilla ${{ github.run_number }} --informe informes
+        run: python -m tests.agents.ejecutar --empresas 40 --asientos 150 --facturas 200 --semilla ${{ github.run_number }} --informe informes
       - name: Guardar informe de verificación
         if: always()
         uses: actions/upload-artifact@v4

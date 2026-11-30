@@ -63,3 +63,25 @@ Opcionales: `pais` (ES por defecto), `deducible` (sí/no), `contrapartida`
 > El formato de exportación del software TicketBAI de cada cliente está pendiente
 > (SPEC §15). Cuando se conozca se añadirá un importador específico que convierta
 > a este mismo modelo.
+
+## Extractos bancarios
+
+Acción `importar_extracto` (empresa, cuenta, fichero, formato).
+
+- **Norma 43** (`formato=norma43`, por defecto): el fichero estándar que dan todos los
+  bancos españoles («Cuaderno 43»). Se comprueba que es de la cuenta indicada, que
+  está en euros y que los totales y el saldo final cuadran; si no, no se importa nada.
+- **CSV** (`formato=csv`): columnas `fecha;concepto;importe` (opcionales `fecha_valor`,
+  `referencia`). El importe es positivo si entra dinero y negativo si sale.
+- Los movimientos ya importados se omiten, aunque los extractos se solapen.
+- Extractos en PDF: pendiente (se hará con el lector de documentos de M1).
+
+## Conciliación
+
+`conciliar_banco` solo concilia sola una operación cuando hay **un único candidato
+claro**: una factura contabilizada, pendiente, del mismo importe exacto y fechas
+compatibles (o, si hay varias, la única que el concepto del banco cita por número,
+NIF o nombre), o una regla de conciliación («COMISION» → 626…). Si una factura
+podría corresponder a más de un movimiento, no se asigna sola. Lo demás queda
+pendiente para `conciliar_movimiento`. Los cobros y pagos parciales aún no están
+disponibles.
