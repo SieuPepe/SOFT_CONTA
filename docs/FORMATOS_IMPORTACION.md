@@ -38,3 +38,28 @@ Ejemplo: [`ejemplos/asientos.csv`](ejemplos/asientos.csv).
 
 La conversión desde el formato de exportación del programa de la gestoría
 (A3, Sage…) se hará cuando se sepa cuál es (migración inicial, SPEC §5).
+
+## Facturas recibidas o emitidas (formato propio provisional)
+
+Acción `importar_facturas` (empresa, tipo `recibida`|`emitida`, fichero). Una fila
+**por tipo de IVA** de cada factura; las filas de una misma factura repiten serie,
+número, NIF, total y retención. Columnas obligatorias:
+
+| serie | numero | fecha | nif | nombre | clave | base | tipo_iva | cuota | total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+Opcionales: `pais` (ES por defecto), `deducible` (sí/no), `contrapartida`
+(subcuenta de gasto o ingreso), `vencimiento`, `rectificativa` (sí/no),
+`ret_clave` (`actividades_economicas` o `arrendamiento`), `ret_base`, `ret_tipo`, `ret_cuota`.
+
+- `clave`: `sujeta`, `exenta`, `no_sujeta`, `isp` (inversión del sujeto pasivo) o
+  `intracomunitaria`.
+- `tipo_iva` y `ret_tipo` en porcentaje (`21`, `10`, `4`…).
+- Las facturas ya registradas se omiten (no se duplican).
+- Las dudosas (NIF no válido, total que no cuadra, cuota que no corresponde al tipo,
+  tipo de IVA no previsto en el paquete normativo, sin cuenta de gasto/ingreso…)
+  se importan **pendientes de revisión** y no se contabilizan hasta revisarlas.
+
+> El formato de exportación del software TicketBAI de cada cliente está pendiente
+> (SPEC §15). Cuando se conozca se añadirá un importador específico que convierta
+> a este mismo modelo.

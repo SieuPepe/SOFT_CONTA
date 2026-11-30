@@ -108,17 +108,20 @@ def _comprobar_referencias(conn: sqlite3.Connection, operacion_id: int) -> None:
     from core.db import TABLAS_AUDITADAS
 
     creadas: dict[str, set[int]] = {}
+    tocadas: dict[str, set[int]] = {}  # filas que esta misma operación crea o modifica: se revierten antes
     for c in conn.execute(
-        "SELECT tabla, fila_id FROM cambios WHERE operacion_id = ? AND tipo = 'I'", (operacion_id,)
+        "SELECT tabla, fila_id, tipo FROM cambios WHERE operacion_id = ?", (operacion_id,)
     ):
-        creadas.setdefault(c["tabla"], set()).add(c["fila_id"])
+        tocadas.setdefault(c["tabla"], set()).add(c["fila_id"])
+        if c["tipo"] == "I":
+            creadas.setdefault(c["tabla"], set()).add(c["fila_id"])
     for tabla_hija in TABLAS_AUDITADAS:
         for fk in conn.execute(f"PRAGMA foreign_key_list({tabla_hija})").fetchall():
             tabla_madre, columna = fk["table"], fk["from"]
             ids = creadas.get(tabla_madre)
             if not ids:
                 continue
-            propias = creadas.get(tabla_hija, set())
+            propias = tocadas.get(tabla_hija, set())
             marcas = ",".join("?" for _ in ids)
             filas = conn.execute(
                 f"SELECT id FROM {tabla_hija} WHERE {columna} IN ({marcas})", list(ids)

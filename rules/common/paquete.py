@@ -153,6 +153,8 @@ def cargar(directorio: Path, verificador: VerificadorFirma | None = None) -> Paq
     codigos = [m.codigo for m in modelos]
     if len(codigos) != len(set(codigos)):
         raise PaqueteInvalido("Hay modelos repetidos en el paquete")
+    for nombre, tabla in datos.get("tablas", {}).items():
+        _fuente(tabla.get("fuente") if isinstance(tabla, dict) else None, f"Tabla {nombre}")
     for n, plazo in enumerate(datos.get("plazos", [])):
         _fuente(plazo.get("fuente"), f"Plazo {n + 1}")
 

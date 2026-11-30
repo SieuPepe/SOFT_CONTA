@@ -72,3 +72,19 @@ def test_detecta_cambio_sin_confirmacion():
             ejecutar.ejecutar(empresas=1, asientos=5, semilla=1)
     finally:
         object.__setattr__(accion, "validar", original)
+
+
+def test_detecta_factura_dudosa_contabilizada(monkeypatch):
+    from core import invoices
+
+    original = invoices.validar_factura
+
+    def sin_control_nif(*a, **k):
+        fv = original(*a, **k)
+        motivos = tuple(m for m in fv.motivos if "NIF" not in m)
+        return invoices.FacturaValidada(fv.datos, fv.nif, fv.tercero_id, fv.contrapartida, motivos)
+
+    monkeypatch.setattr(invoices, "validar_factura", sin_control_nif)
+    r = ejecutar.ejecutar(empresas=4, asientos=10, semilla=2, facturas=150)
+    assert r["areas"]["contabilizacion_facturas"]["fallos"] > 0
+    assert any("NIF" in e for e in r["areas"]["contabilizacion_facturas"]["ejemplos_fallo"])

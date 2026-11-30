@@ -461,3 +461,7 @@ registrar(Accion("deshacer_operacion", "Deshacer", "Revierte una operación conf
                  "modificacion", "Herramientas",
                  (Parametro("operacion", "entero", "Número de operación (ver historial)"),),
                  roles=ESCRITURA, validar=_v_deshacer, aplicar=_a_deshacer))
+
+
+# Acciones de otros módulos (se registran al importarse).
+from core.actions import catalogo_facturas  # noqa: E402,F401

@@ -30,7 +30,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-from tests.agents import calculador_contable, generador_empresas  # noqa: E402
+from tests.agents import calculador_contable, generador_empresas, generador_facturas  # noqa: E402
 from tests.agents.estadistica import limite_superior  # noqa: E402
 
 # Interfaz pública del programa bajo prueba.
@@ -38,12 +38,15 @@ from core.actions import Servicio, instalar  # noqa: E402
 from core.db import conectar  # noqa: E402
 from core.errores import ErrorUsuario  # noqa: E402
 
-TABLAS_NEGOCIO = ("usuarios", "empresas", "perfiles_fiscales", "ejercicios", "cuentas", "asientos", "apuntes")
+TABLAS_NEGOCIO = ("usuarios", "empresas", "perfiles_fiscales", "ejercicios", "cuentas", "asientos", "apuntes",
+                  "config_contable", "terceros", "facturas", "lineas_iva", "retenciones", "cuentas_bancarias",
+                  "movimientos_bancarios", "reglas_conciliacion")
 AREAS = {
     "contabilidad_sumas_y_saldos": "Balance de sumas y saldos distinto del calculador independiente (1 céntimo = fallo)",
     "validacion_asientos": "Asiento incorrecto aceptado o asiento correcto rechazado",
     "acciones_confirmacion": "Cambio de datos sin confirmación o sin registro de trazabilidad",
     "acciones_deshacer": "Deshacer no devuelve exactamente el estado anterior",
+    "contabilizacion_facturas": "Factura errónea que llega a contabilidad sin revisión, o factura correcta mal contabilizada",
 }
 
 
@@ -115,7 +118,8 @@ def _sin_ids(f: dict) -> dict:
         "n_asientos": len(f["asientos"]), "n_apuntes": len(f["apuntes"])}
 
 
-def verificar_empresa(semilla: int, n_asientos: int, areas: dict[str, Area], prob_deshacer: float, csv_dir: Path) -> None:
+def verificar_empresa(semilla: int, n_asientos: int, areas: dict[str, Area], prob_deshacer: float, csv_dir: Path,
+                      n_facturas: int = 0) -> None:
     emp = generador_empresas.generar(semilla, n_asientos)
     rnd = random.Random(semilla * 7919)
     conn = conectar(":memory:")
@@ -155,7 +159,14 @@ def verificar_empresa(semilla: int, n_asientos: int, areas: dict[str, Area], pro
         if aceptado:
             aceptados.append(a)
 
+    if n_facturas:
+        verificar_facturas(semilla, n_facturas, emp, empresa_id, servicio, aud, areas)
+        aceptados = None  # las facturas añaden asientos: el balance se comprueba solo sin facturas
+
     sys_area = areas["contabilidad_sumas_y_saldos"]
+    if aceptados is None:
+        conn.close()
+        return
     cortes = [None] + [date(emp.anio, 1, 1) + timedelta(days=rnd.randint(0, 364)) for _ in range(2)]
     for hasta in cortes:
         for nivel, digitos in (("subcuenta", None), ("cuenta", 3), ("grupo", 1)):
@@ -171,6 +182,45 @@ def verificar_empresa(semilla: int, n_asientos: int, areas: dict[str, Area], pro
             sys_area.caso(obtenido == esperado and saldos_ok,
                           f"[{semilla}] sumas y saldos nivel {nivel} hasta {hasta}: difiere del calculador")
     conn.close()
+
+
+def verificar_facturas(semilla, n, emp, empresa_id, servicio, aud, areas) -> None:
+    conn = servicio.conn
+    for codigo, nombre in generador_facturas.GASTOS + generador_facturas.INGRESOS:
+        if not conn.execute("SELECT 1 FROM cuentas WHERE empresa_id = ? AND codigo = ?", (empresa_id, codigo)).fetchone():
+            aud.modificar("crear_subcuenta", {"empresa": empresa_id, "codigo": codigo, "nombre": nombre},
+                          f"[{semilla}] subcuenta {codigo}")
+    facturas = generador_facturas.generar(semilla * 31 + 7, n, emp.anio)
+    ids = []
+    for k, f in enumerate(facturas):
+        r = aud.modificar("registrar_factura", {"empresa": empresa_id, **f.parametros}, f"[{semilla}] factura {k}")
+        ids.append(r.valor)
+    if conn.execute("SELECT 1 FROM facturas WHERE empresa_id = ? AND estado = 'lista'", (empresa_id,)).fetchone():
+        try:
+            aud.modificar("contabilizar_facturas", {"empresa": empresa_id}, f"[{semilla}] contabilizar facturas")
+        except ErrorUsuario:
+            pass  # cada factura que debía contabilizarse contará como fallo abajo
+    area = areas["contabilizacion_facturas"]
+    subcuenta_de: dict[str, str] = {}
+    for k, (f, fid) in enumerate(zip(facturas, ids)):
+        fila = conn.execute("SELECT estado, asiento_id FROM facturas WHERE id = ?", (fid,)).fetchone()
+        etiqueta = f"[{semilla}] factura {k} ({f.motivo or 'correcta'})"
+        if f.esperado == "revisar":
+            area.caso(fila["estado"] != "contabilizada" and fila["asiento_id"] is None,
+                      f"{etiqueta}: llegó a contabilidad sin revisión")
+            continue
+        obtenido = []
+        coherente = True
+        for codigo, debe, haber in conn.execute(
+                """SELECT c.codigo, p.debe, p.haber FROM apuntes p JOIN cuentas c ON c.id = p.cuenta_id
+                   WHERE p.asiento_id = ?""", (fila["asiento_id"],)):
+            if codigo[:3] in ("400", "430"):
+                if subcuenta_de.setdefault(f.clave_tercero, codigo) != codigo:
+                    coherente = False
+                codigo = "TERCERO"
+            obtenido.append((codigo, debe, haber))
+        area.caso(fila["estado"] == "contabilizada" and coherente and sorted(obtenido) == f.asiento,
+                  f"{etiqueta}: esperado {f.asiento}, obtenido {sorted(obtenido)} (estado {fila['estado']})")
 
 
 def _csv(centimos: int) -> str:
@@ -208,13 +258,15 @@ def informe_markdown(r: dict) -> str:
     return "\n".join(lineas) + "\n"
 
 
-def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 0.2) -> dict:
+def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 0.2, facturas: int = 60) -> dict:
+    """Mitad de las empresas sin facturas (se cuadra el balance completo) y mitad con facturas."""
     areas = {n: Area() for n in AREAS}
     inicio = time.time()
     with tempfile.TemporaryDirectory() as tmp:
         for i in range(empresas):
-            verificar_empresa(semilla * 100_003 + i, asientos, areas, prob_deshacer, Path(tmp))
-    return informe(areas, {"empresas": empresas, "asientos": asientos, "semilla": semilla,
+            n_fact = facturas if (facturas and i % 2 == 1) else 0
+            verificar_empresa(semilla * 100_003 + i, asientos, areas, prob_deshacer, Path(tmp), n_fact)
+    return informe(areas, {"empresas": empresas, "asientos": asientos, "facturas": facturas, "semilla": semilla,
                            "prob_deshacer": prob_deshacer}, time.time() - inicio)
 
 
@@ -223,10 +275,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--empresas", type=int, default=20)
     ap.add_argument("--asientos", type=int, default=150)
     ap.add_argument("--semilla", type=int, default=1)
+    ap.add_argument("--facturas", type=int, default=200, help="Facturas por empresa (en la mitad de las empresas)")
     ap.add_argument("--prob-deshacer", type=float, default=0.2)
     ap.add_argument("--informe", type=Path, default=None, help="Carpeta donde guardar el informe")
     args = ap.parse_args(argv)
-    r = ejecutar(args.empresas, args.asientos, args.semilla, args.prob_deshacer)
+    r = ejecutar(args.empresas, args.asientos, args.semilla, args.prob_deshacer, args.facturas)
     texto = informe_markdown(r)
     print(texto)
     if args.informe:

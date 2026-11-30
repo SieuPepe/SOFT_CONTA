@@ -1,4 +1,5 @@
--- Esquema de la base de datos local (SQLite). Versión 1.
+-- Esquema de la base de datos local (SQLite). Versión 2.
+-- Solo se AÑADEN tablas con IF NOT EXISTS: una base de datos antigua se actualiza al abrirla.
 -- Importes en céntimos (INTEGER). Fechas en ISO 8601 (TEXT, AAAA-MM-DD).
 -- Las tablas de negocio tienen trazabilidad automática (ver core/audit):
 -- cualquier cambio fuera de una operación confirmada se rechaza.
@@ -161,3 +162,112 @@ FROM apuntes p
 JOIN asientos a ON a.id = p.asiento_id
 JOIN ejercicios e ON e.id = a.ejercicio_id
 JOIN cuentas c ON c.id = p.cuenta_id;
+
+-- ================================================================ Versión 2 (Fase 1)
+-- ---------------------------------------------------------------- Configuración contable
+-- Subcuentas que usa la contabilización automática (IVA, retenciones…), por empresa.
+CREATE TABLE IF NOT EXISTS config_contable (
+    id INTEGER PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id),
+    clave TEXT NOT NULL,
+    subcuenta TEXT NOT NULL,
+    UNIQUE (empresa_id, clave)
+);
+
+-- ---------------------------------------------------------------- Terceros
+CREATE TABLE IF NOT EXISTS terceros (
+    id INTEGER PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id),
+    pais TEXT NOT NULL DEFAULT 'ES',
+    nif TEXT NOT NULL,
+    nombre TEXT NOT NULL,
+    subcuenta_proveedor TEXT,          -- 400/410…
+    subcuenta_cliente TEXT,            -- 430…
+    contrapartida_gasto TEXT,          -- cuenta habitual de gasto (aprendida)
+    contrapartida_ingreso TEXT,        -- cuenta habitual de ingreso
+    UNIQUE (empresa_id, pais, nif)
+);
+
+-- ---------------------------------------------------------------- Facturas
+CREATE TABLE IF NOT EXISTS facturas (
+    id INTEGER PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id),
+    tipo TEXT NOT NULL CHECK (tipo IN ('recibida', 'emitida')),
+    tercero_id INTEGER NOT NULL REFERENCES terceros(id),
+    serie TEXT NOT NULL DEFAULT '',
+    numero TEXT NOT NULL,
+    fecha_expedicion TEXT NOT NULL,
+    fecha_operacion TEXT,
+    fecha_vencimiento TEXT,
+    total INTEGER NOT NULL,
+    rectificativa INTEGER NOT NULL DEFAULT 0 CHECK (rectificativa IN (0, 1)),
+    contrapartida TEXT,                -- subcuenta de gasto/ingreso propuesta
+    estado TEXT NOT NULL CHECK (estado IN ('revisar', 'lista', 'contabilizada')),
+    motivos_revision TEXT NOT NULL DEFAULT '[]',   -- JSON
+    revisada_por INTEGER REFERENCES usuarios(id),
+    origen TEXT NOT NULL,
+    documento TEXT,                    -- huella SHA-256 del documento original, si lo hay
+    asiento_id INTEGER REFERENCES asientos(id)
+);
+CREATE INDEX IF NOT EXISTS ix_facturas_fecha ON facturas(empresa_id, tipo, fecha_expedicion);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_facturas_recibidas
+    ON facturas(empresa_id, tercero_id, serie, numero, substr(fecha_expedicion, 1, 4)) WHERE tipo = 'recibida';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_facturas_emitidas
+    ON facturas(empresa_id, serie, numero) WHERE tipo = 'emitida';
+
+CREATE TABLE IF NOT EXISTS lineas_iva (
+    id INTEGER PRIMARY KEY,
+    factura_id INTEGER NOT NULL REFERENCES facturas(id),
+    orden INTEGER NOT NULL,
+    clave TEXT NOT NULL CHECK (clave IN ('sujeta', 'exenta', 'no_sujeta', 'isp', 'intracomunitaria')),
+    base INTEGER NOT NULL,
+    tipo_iva INTEGER NOT NULL DEFAULT 0,  -- centésimas de punto: 2100 = 21 %
+    cuota INTEGER NOT NULL DEFAULT 0,
+    deducible INTEGER NOT NULL DEFAULT 1 CHECK (deducible IN (0, 1)),
+    UNIQUE (factura_id, orden)
+);
+
+CREATE TABLE IF NOT EXISTS retenciones (
+    id INTEGER PRIMARY KEY,
+    factura_id INTEGER NOT NULL REFERENCES facturas(id),
+    clave TEXT NOT NULL CHECK (clave IN ('actividades_economicas', 'arrendamiento')),
+    base INTEGER NOT NULL,
+    tipo INTEGER NOT NULL,             -- centésimas de punto
+    cuota INTEGER NOT NULL,
+    UNIQUE (factura_id, clave)
+);
+
+-- ---------------------------------------------------------------- Bancos
+CREATE TABLE IF NOT EXISTS cuentas_bancarias (
+    id INTEGER PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id),
+    iban TEXT NOT NULL,
+    nombre TEXT NOT NULL,
+    subcuenta TEXT NOT NULL,
+    UNIQUE (empresa_id, iban)
+);
+
+CREATE TABLE IF NOT EXISTS movimientos_bancarios (
+    id INTEGER PRIMARY KEY,
+    cuenta_bancaria_id INTEGER NOT NULL REFERENCES cuentas_bancarias(id),
+    fecha_operacion TEXT NOT NULL,
+    fecha_valor TEXT,
+    importe INTEGER NOT NULL,          -- positivo = abono (entra dinero), negativo = cargo
+    concepto TEXT NOT NULL,
+    referencia TEXT NOT NULL DEFAULT '',
+    clave_unica TEXT NOT NULL,         -- evita importar dos veces el mismo movimiento
+    origen TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'conciliado')),
+    factura_id INTEGER REFERENCES facturas(id),
+    asiento_id INTEGER REFERENCES asientos(id),
+    UNIQUE (cuenta_bancaria_id, clave_unica)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_movimientos_factura ON movimientos_bancarios(factura_id) WHERE factura_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS reglas_conciliacion (
+    id INTEGER PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id),
+    patron TEXT NOT NULL,              -- texto que aparece en el concepto (sin distinguir mayúsculas)
+    subcuenta TEXT NOT NULL,
+    UNIQUE (empresa_id, patron)
+);
