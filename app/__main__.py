@@ -9,6 +9,7 @@ Ejemplos:
     python -m app --usuario ana ayuda registrar_asiento
     python -m app --usuario ana alta_empresa nif=B12345674 "razon_social=Mi Empresa SL" "domicilio_social=..." territorio=gipuzkoa
     python -m app --usuario ana sumas_y_saldos empresa=1 ejercicio=2026 nivel=cuenta
+    python -m app --usuario ana chat          (asistente conversacional)
 
 La base de datos es el fichero indicado con --bd (o la variable SOFT_CONTA_BD;
 por defecto soft_conta.sqlite3 en la carpeta actual).
@@ -84,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bd", default=os.environ.get("SOFT_CONTA_BD", "soft_conta.sqlite3"))
     ap.add_argument("--usuario", default=os.environ.get("SOFT_CONTA_USUARIO"))
     ap.add_argument("--admin", help="Solo con «instalar»: nombre del primer administrador")
-    ap.add_argument("orden", help="instalar | acciones | ayuda | <nombre de acción>")
+    ap.add_argument("orden", help="instalar | acciones | ayuda | chat | <nombre de acción>")
     ap.add_argument("parametros", nargs="*", help="nombre=valor")
     args = ap.parse_args(argv)
 
@@ -99,6 +100,25 @@ def main(argv: list[str] | None = None) -> int:
         servicio = Servicio(conn)
         usuario = servicio.usuario(args.usuario)
 
+        if args.orden == "chat":
+            from ai.chat.asistente import Asistente
+
+            asistente = Asistente(servicio, usuario)
+            print(asistente.presentacion())
+            print("(Escribe «salir» para terminar.)")
+            while True:
+                try:
+                    texto = input("\nTú: ")
+                except EOFError:
+                    break
+                if texto.strip().lower() in ("salir", "adios", "adiós", "exit"):
+                    break
+                r = asistente.responder(texto)
+                print(f"\nAsistente: {r.texto}")
+                if r.tabla is not None and r.tabla.filas:
+                    print()
+                    imprimir_tabla(r.tabla)
+            return 0
         if args.orden == "acciones":
             menu = None
             for a in servicio.catalogo.visibles(usuario):

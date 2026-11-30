@@ -12,7 +12,7 @@ Estado por módulo (SPEC §14, Fase 1):
 | 303, 111, 115 | Borrador casilla a casilla con origen de cada cifra, avisos de datos que faltan, validación cruzada con la contabilidad, marcar como presentada (con justificante) y contabilizar liquidación y pago |
 | M6 Calendario y avisos | Vencimientos (perfil fiscal × plazos del paquete), avisos locales que se repiten hasta marcar la declaración como presentada, con lo que falta (facturas sin revisar/contabilizar, banco sin conciliar). Antelación configurable (valor provisional: 15 días; la frecuencia definitiva está pendiente, SPEC §15). Datos para el servidor limitados a P3 (`core/calendar/sincronizacion.py`); el envío por correo es de Fase 3. **El paquete de Gipuzkoa aún no tiene plazos**: hasta cargar los oficiales verificados, el calendario lo avisa y no genera vencimientos |
 | M10 Cuadro de mando | Próximas declaraciones, tesorería y saldos, ingresos/gastos, IVA y retenciones del trimestre, facturas por revisar, cobros/pagos pendientes; cada cifra indica la consulta que la detalla |
-| M11 Asistente | Bloque 5 (pendiente de elegir el modelo de IA) |
+| M11 Asistente | Chat con **intérprete por reglas (sin IA)**: entiende en español las peticiones de SPEC §8.2 y otras (ingresos/gastos/resultado de un periodo, facturas de un proveedor, borradores, marcar presentado, conciliar, contabilizar, cargar ficheros, saldos, avisos, mayor, deshacer…). Pregunta cuando algo es ambiguo o falta; las cifras salen siempre de una consulta del catálogo con su origen; ningún cambio sin «sí» explícito; mismos permisos y mismo resultado que los menús. Se usa con `python -m app --usuario NOMBRE chat`. **Pendiente para el final**: intérprete con modelo de IA local (ver `docs/DECISIONES_PENDIENTES.md`) |
 
 ## Lo que NO está verificado (importante)
 
@@ -39,6 +39,11 @@ Estado por módulo (SPEC §14, Fase 1):
 - `calculo_declaraciones`: cada línea de los borradores 303, 111 y 115 coincide al
   céntimo con un calculador independiente (≈ 3.000 casos por modelo, periodos mensuales
   y trimestrales).
+- `cifras_chat` y `acciones_chat`: un usuario simulado hace 3.000 preguntas y 3.000 órdenes
+  con frases variadas; se comprueba cifra, periodo y filtro de cada respuesta, que cada
+  orden propone exactamente la acción pedida, que nada cambia sin confirmación y que el
+  resultado es idéntico al del menú. Encontró un fallo real (el chat perdía el filtro de
+  proveedor cuando el nombre llevaba números): corregido, regresión R005.
 - `avisos`: con territorios sintéticos (modelos, condiciones y plazos aleatorios), ningún
   vencimiento o aviso falta, sobra, tiene otra fecha u otro estado (≈ 30.000 casos).
 

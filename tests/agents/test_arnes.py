@@ -130,3 +130,36 @@ def test_detecta_aviso_fuera_de_plazo(monkeypatch):
     monkeypatch.setattr(cal, "antelacion", lambda conn, e: original(conn, e) - 1)  # avisa un día tarde
     r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=8, facturas=0, empresas_avisos=20)
     assert r["areas"]["avisos"]["fallos"] > 0
+
+
+def test_detecta_chat_con_periodo_equivocado(monkeypatch):
+    from datetime import timedelta
+
+    from ai.chat import interprete, texto
+
+    original = texto.detectar_periodo
+
+    def desplazado(t, hoy):
+        p = original(t, hoy)
+        return p and texto.Periodo(p.desde, p.hasta - timedelta(days=1), p.codigo, p.ejercicio, p.descripcion)
+
+    monkeypatch.setattr(interprete, "detectar_periodo", desplazado)
+    r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=3, facturas=0, empresas_avisos=0, empresas_chat=2)
+    assert r["areas"]["cifras_chat"]["fallos"] > 0
+
+
+def test_detecta_chat_que_no_pide_confirmacion(monkeypatch):
+    from ai.chat.asistente import Asistente
+
+    original = Asistente._ejecutar
+
+    def sin_confirmar(self, intencion):
+        r = original(self, intencion)
+        if self.propuesta is not None:  # error grave: confirma solo
+            self.servicio.confirmar(self.usuario, self.propuesta.token)
+            self.propuesta = None
+        return r
+
+    monkeypatch.setattr(Asistente, "_ejecutar", sin_confirmar)
+    r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=3, facturas=0, empresas_avisos=0, empresas_chat=2)
+    assert r["areas"]["acciones_chat"]["fallos"] > 0

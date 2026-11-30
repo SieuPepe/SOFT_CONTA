@@ -149,3 +149,55 @@ def _cuadro(ctx: Contexto, p: dict) -> Tabla:
 
 registrar(Accion("cuadro_de_mando", "Cuadro de mando", "Pantalla de inicio: declaraciones, tesorería, resultados y pendientes.",
                  "consulta", "Inicio", (P_EMPRESA, P_HOY), consultar=_cuadro))
+
+
+# ================================================================ Ingresos y gastos
+_GRUPOS = {"ingresos": ("7", -1, "cuentas del grupo 7 (haber − debe)"),
+           "gastos": ("6", 1, "cuentas del grupo 6 (debe − haber)")}
+
+
+def _ingresos_gastos(ctx: Contexto, p: dict) -> Tabla:
+    desde, hasta, tipo = p["desde"], p["hasta"], p["tipo"]
+    if hasta < desde:
+        raise ErrorAccion("La fecha final es anterior a la inicial")
+    tipos = ("ingresos", "gastos") if tipo == "resultado" else (tipo,)
+    por_mes: dict[str, dict[str, int]] = {}
+    for t in tipos:
+        grupo, signo, _ = _GRUPOS[t]
+        for f in ctx.conn.execute(
+                """SELECT substr(fecha, 1, 7) AS mes, SUM(debe - haber) AS neto FROM v_apuntes
+                   WHERE empresa_id = ? AND subcuenta LIKE ? || '%' AND fecha BETWEEN ? AND ?
+                   GROUP BY mes""", (p["empresa"], grupo, desde.isoformat(), hasta.isoformat())):
+            por_mes.setdefault(f["mes"], {})[t] = signo * f["neto"]
+    filas = []
+    mes = date(desde.year, desde.month, 1)
+    totales = {t: 0 for t in tipos}
+    while mes <= hasta:
+        clave = mes.strftime("%Y-%m")
+        fila = {"mes": clave}
+        for t in tipos:
+            fila[t] = por_mes.get(clave, {}).get(t, 0)
+            totales[t] += fila[t]
+        if tipo == "resultado":
+            fila["resultado"] = fila["ingresos"] - fila["gastos"]
+        filas.append(fila)
+        mes = date(mes.year + (mes.month == 12), mes.month % 12 + 1, 1)
+    total = {"mes": "TOTAL", **totales}
+    if tipo == "resultado":
+        total["resultado"] = totales["ingresos"] - totales["gastos"]
+    filas.append(total)
+    cols = [Columna("mes", "Mes")] + [Columna(t, t.capitalize(), "importe") for t in tipos]
+    if tipo == "resultado":
+        cols.append(Columna("resultado", "Resultado", "importe"))
+    formula = " y ".join(_GRUPOS[t][2] for t in tipos)
+    return Tabla(tuple(cols), filas,
+                 f"{tipo.capitalize()}: {formula}, del {desde.isoformat()} al {hasta.isoformat()}, por mes, "
+                 "según el libro diario")
+
+
+registrar(Accion(
+    "ingresos_gastos", "Ingresos y gastos", "Ingresos, gastos o resultado de un periodo, mes a mes.",
+    "consulta", "Informes",
+    (P_EMPRESA, Parametro("tipo", "opcion", "Qué calcular", opciones=("ingresos", "gastos", "resultado")),
+     Parametro("desde", "fecha", "Fecha inicial"), Parametro("hasta", "fecha", "Fecha final")),
+    consultar=_ingresos_gastos))

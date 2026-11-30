@@ -5,7 +5,7 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
 | Decisión (SPEC §15) | Dónde queda preparado |
 | --- | --- |
 | Nombre del producto | Nombre provisional `soft-conta` en `pyproject.toml` |
-| Modelo de IA | `ai/__init__.py`: interfaz `ModeloLocal`; `SinModelo` por defecto |
+| Modelo de IA | `ai/__init__.py`: interfaz `ModeloLocal`; `SinModelo` por defecto. **Decidido (30/11/2026): se deja para el final del proyecto.** Mientras tanto el chat usa el intérprete por reglas (`ai/chat/interprete.py`) |
 | Formato de exportación TicketBAI del cliente | M2 (Fase 1). Sin código aún |
 | Lector de facturas existente | M1 (Fase 1). `ai/extraction` vacío |
 | Convenios colectivos | M7 (Fase 2) |
@@ -37,3 +37,12 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
   que añadir autenticación local.
 - **Formas jurídicas y regímenes de IVA del perfil**: lista inicial genérica
   (`core/calendar/perfil.py`); revisar con las empresas piloto.
+
+## Tareas aplazadas al final del proyecto
+
+- **Asistente con IA local** (SPEC §8.3). Elegir el modelo (1,5–3 B, cuantizado) probando
+  candidatos en PCs de 8 y 16 GB; implementar un intérprete con la misma interfaz
+  `ai.chat.Interprete` que el de reglas (que quedará como respaldo para equipos lentos);
+  el modelo solo elige acción y parámetros: las cifras siguen saliendo del catálogo (P4/P5).
+  Debe superar las áreas `cifras_chat` y `acciones_chat` de la batería con 0 fallos.
+  Incluir aquí también las consultas libres en SQL de solo lectura sobre vistas (SPEC §8.2).

@@ -89,3 +89,26 @@ def test_R004_no_conciliar_por_descarte(tmp_path, conn, servicio, admin, empresa
         "SELECT f.numero FROM movimientos_bancarios m JOIN facturas f ON f.id = m.factura_id WHERE m.fecha_operacion = '2026-06-05'"
     ).fetchone()
     assert asignado is None or asignado[0] == "F-1"
+
+
+def test_R005_chat_no_pierde_el_filtro_de_proveedor(servicio, admin, empresa):
+    """2026-11-30, batería de agentes (usuario simulado del chat).
+
+    «facturas del proveedor Proveedor 4 SL»: el número cortaba el nombre, el
+    filtro se perdía sin avisar y el chat enseñaba TODAS las facturas.
+    """
+    from datetime import date
+
+    from ai.chat.asistente import Asistente
+
+    servicio.ejecutar_confirmado(admin, "crear_subcuenta", {"empresa": empresa, "codigo": "6000001", "nombre": "C"})
+    for nif, nombre in (("A58818501", "Proveedor 4 SL"), ("B95758389", "Talleres 2000 SA")):
+        servicio.ejecutar_confirmado(admin, "registrar_factura", {
+            "empresa": empresa, "tipo": "recibida", "nif": nif, "nombre": nombre, "numero": "1", "fecha": "2026-03-01",
+            "total": "121", "contrapartida": "6000001",
+            "lineas_iva": [{"clave": "sujeta", "base": "100", "tipo_iva": "21", "cuota": "21"}]})
+    chat = Asistente(servicio, admin, hoy=date(2026, 10, 1))
+    for frase, nif in (("facturas del proveedor Proveedor 4 SL", "A58818501"),
+                       ("enséñame las facturas de Talleres 2000", "B95758389")):
+        r = chat.responder(frase)
+        assert r.parametros.get("tercero") == nif and len(r.tabla.filas) == 1, frase
