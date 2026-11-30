@@ -110,6 +110,30 @@ def _fuente(d: dict[str, Any], donde: str) -> Fuente:
     return Fuente(d["referencia"], d["verificacion"], d.get("nota", ""))
 
 
+PERIODOS = {
+    "mensual": tuple(f"{m:02d}" for m in range(1, 13)),
+    "trimestral": ("1T", "2T", "3T", "4T"),
+    "anual": ("anual",),
+}
+
+
+def _validar_plazo(plazo: dict[str, Any], modelos: set[str], n: int) -> None:
+    """Un plazo: {"modelo", "periodicidad", "periodo", "vence": "AAAA-MM-DD", "fuente"}."""
+    from datetime import date
+
+    _fuente(plazo.get("fuente"), f"Plazo {n}")
+    if plazo.get("modelo") not in modelos:
+        raise PaqueteInvalido(f"Plazo {n}: modelo desconocido {plazo.get('modelo')!r}")
+    if plazo.get("periodicidad") not in PERIODOS:
+        raise PaqueteInvalido(f"Plazo {n}: periodicidad no válida {plazo.get('periodicidad')!r}")
+    if plazo.get("periodo") not in PERIODOS[plazo["periodicidad"]]:
+        raise PaqueteInvalido(f"Plazo {n}: periodo {plazo.get('periodo')!r} no válido para {plazo['periodicidad']}")
+    try:
+        date.fromisoformat(plazo.get("vence", ""))
+    except (TypeError, ValueError):
+        raise PaqueteInvalido(f"Plazo {n}: fecha de vencimiento no válida {plazo.get('vence')!r}") from None
+
+
 def cargar(directorio: Path, verificador: VerificadorFirma | None = None) -> Paquete:
     verificador = verificador or VerificadorDesarrollo()
     ruta_paquete = directorio / "paquete.json"
@@ -164,8 +188,13 @@ def cargar(directorio: Path, verificador: VerificadorFirma | None = None) -> Paq
         raise PaqueteInvalido("Hay modelos repetidos en el paquete")
     for nombre, tabla in datos.get("tablas", {}).items():
         _fuente(tabla.get("fuente") if isinstance(tabla, dict) else None, f"Tabla {nombre}")
+    vistos_plazos: set[tuple] = set()
     for n, plazo in enumerate(datos.get("plazos", [])):
-        _fuente(plazo.get("fuente"), f"Plazo {n + 1}")
+        _validar_plazo(plazo, set(codigos), n + 1)
+        clave = (plazo["modelo"], plazo["periodicidad"], plazo["periodo"])
+        if clave in vistos_plazos:
+            raise PaqueteInvalido(f"Plazo {n + 1}: repetido para {clave}")
+        vistos_plazos.add(clave)
 
     return Paquete(
         territorio=datos["territorio"],

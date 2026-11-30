@@ -49,7 +49,7 @@ def _v_presentada(ctx: Contexto, p: dict) -> Plan:
         subcuenta_banco = ban.cuenta_bancaria(ctx.conn, p["cuenta_bancaria"], p["empresa"])["subcuenta"]
     justificante = huella_fichero(p["justificante"]) if p.get("justificante") else None
     pres = tax.preparar_presentacion(ctx.conn, ctx.motor, p["empresa"], p["modelo"], p["ejercicio"], p["periodo"],
-                                     p["fecha"], justificante, p["contabilizar"], subcuenta_banco)
+                                     p["fecha"], justificante, p["contabilizar"], subcuenta_banco, p.get("resultado"))
     b = pres.borrador
     resumen = [f"Marcar como PRESENTADO el modelo {b.modelo} {b.periodo}/{b.ejercicio} el {p['fecha'].isoformat()}",
                f"  Resultado: {formatear(b.resultado)}"]
@@ -73,7 +73,9 @@ registrar(Accion(
      Parametro("fecha", "fecha", "Fecha de presentación"),
      Parametro("justificante", "fichero", "Justificante de presentación (PDF)", obligatorio=False),
      Parametro("contabilizar", "booleano", "¿Contabilizar la liquidación?", obligatorio=False, por_defecto=True),
-     Parametro("cuenta_bancaria", "entero", "Cuenta bancaria del pago (si ya se ha pagado)", obligatorio=False)),
+     Parametro("cuenta_bancaria", "entero", "Cuenta bancaria del pago (si ya se ha pagado)", obligatorio=False),
+     Parametro("resultado", "importe", "Resultado presentado (obligatorio solo en modelos sin borrador; "
+               "si se indica en los demás debe coincidir)", obligatorio=False)),
     roles=ESCRITURA, validar=_v_presentada,
     aplicar=lambda ctx, p, plan: tax.presentar(ctx.conn, p["empresa"], plan.datos)))
 

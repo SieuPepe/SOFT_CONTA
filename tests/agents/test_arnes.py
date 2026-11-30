@@ -121,3 +121,12 @@ def test_detecta_error_en_borrador_303(monkeypatch):
     r = ejecutar.ejecutar(empresas=4, asientos=5, semilla=6, facturas=200)
     assert r["areas"]["calculo_declaraciones"]["fallos"] > 0
     assert any("interiores_inversion" in e for e in r["areas"]["calculo_declaraciones"]["ejemplos_fallo"])
+
+
+def test_detecta_aviso_fuera_de_plazo(monkeypatch):
+    from core import calendar as cal
+
+    original = cal.antelacion
+    monkeypatch.setattr(cal, "antelacion", lambda conn, e: original(conn, e) - 1)  # avisa un día tarde
+    r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=8, facturas=0, empresas_avisos=20)
+    assert r["areas"]["avisos"]["fallos"] > 0

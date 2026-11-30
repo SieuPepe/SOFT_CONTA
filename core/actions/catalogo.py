@@ -464,4 +464,4 @@ registrar(Accion("deshacer_operacion", "Deshacer", "Revierte una operación conf
 
 
 # Acciones de otros módulos (se registran al importarse).
-from core.actions import catalogo_bancos, catalogo_facturas, catalogo_fiscal  # noqa: E402,F401
+from core.actions import catalogo_bancos, catalogo_calendario, catalogo_facturas, catalogo_fiscal  # noqa: E402,F401

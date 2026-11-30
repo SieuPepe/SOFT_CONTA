@@ -195,9 +195,35 @@ class Presentacion:
     asiento_pago: cont.AsientoValidado | None
 
 
+def _sin_borrador(conn, motor, empresa_id: int, modelo: str, ejercicio: int, periodo: str,
+                  resultado: int | None) -> Borrador:
+    """Modelo sin borrador automático todavía: se registra solo su presentación."""
+    emp = cont.empresa(conn, empresa_id)
+    desde, hasta = periodo_fechas(ejercicio, periodo)
+    paquete = motor.paquete(emp["territorio"], ejercicio)
+    definicion = next((m for m in paquete.modelos if m.codigo == modelo), None)
+    if definicion is None:
+        raise ErrorModelo(f"El modelo {modelo} no está en el paquete normativo {emp['territorio']}/{ejercicio}")
+    linea = borradores.LineaBorrador("resultado", "Resultado indicado por el usuario", None, resultado or 0,
+                                     "importe", "indicado por el usuario (sin borrador automático)")
+    return Borrador(empresa_id, modelo, definicion.nombre, ejercicio, periodo_normalizado(periodo), desde, hasta,
+                    (linea,), ("Este modelo aún no tiene borrador automático: no se contabiliza nada",),
+                    f"{paquete.territorio}/{paquete.ejercicio} v{paquete.version}", None, 0)
+
+
 def preparar_presentacion(conn, motor, empresa_id: int, modelo: str, ejercicio: int, periodo: str, fecha: date,
-                          justificante: str | None, contabilizar: bool, subcuenta_banco: str | None) -> Presentacion:
-    b = preparar_borrador(conn, motor, empresa_id, modelo, ejercicio, periodo)
+                          justificante: str | None, contabilizar: bool, subcuenta_banco: str | None,
+                          resultado: int | None = None) -> Presentacion:
+    try:
+        b = preparar_borrador(conn, motor, empresa_id, modelo, ejercicio, periodo)
+        if resultado is not None and resultado != b.resultado:
+            raise ErrorModelo(f"El resultado indicado ({formatear(resultado)}) no coincide con el borrador "
+                              f"({formatear(b.resultado)}): revisa los datos antes de marcarla como presentada")
+    except ErrorModelo as exc:
+        if "aún no está disponible" not in str(exc):
+            raise
+        b = _sin_borrador(conn, motor, empresa_id, modelo, ejercicio, periodo, resultado)
+        contabilizar = False
     if conn.execute("SELECT 1 FROM declaraciones WHERE empresa_id = ? AND modelo = ? AND ejercicio = ? AND periodo = ?",
                     (empresa_id, modelo, ejercicio, b.periodo)).fetchone():
         raise ErrorModelo(f"El modelo {modelo} {b.periodo}/{ejercicio} ya está marcado como presentado")

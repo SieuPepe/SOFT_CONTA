@@ -50,6 +50,7 @@ AREAS = {
     "contabilizacion_facturas": "Factura errónea que llega a contabilidad sin revisión, o factura correcta mal contabilizada",
     "conciliacion_bancaria": "Movimiento conciliado solo con una factura que no es la suya (dejarlo pendiente no es fallo)",
     "calculo_declaraciones": "Línea de un borrador (303, 111, 115) distinta del calculador independiente (1 céntimo = fallo)",
+    "avisos": "Vencimiento o aviso que falta, sobra, con fecha distinta o con estado incorrecto",
 }
 
 
@@ -254,6 +255,29 @@ def verificar_declaraciones(semilla, facturas, emp, empresa_id, servicio, usuari
             area.caso(not diferencias, f"[{semilla}] modelo {modelo} {periodo}: diferencias (esperado, obtenido) {diferencias}")
 
 
+def verificar_solo_declaraciones(semilla: int, areas) -> None:
+    """Empresa ligera (sin auditor de acciones) para acumular casos del calculador de declaraciones."""
+    rnd = random.Random(semilla * 977 + 3)  # distinta de la del generador de facturas (NIF distintos)
+    conn = conectar(":memory:")
+    u = instalar(conn, "agente")
+    s = Servicio(conn)
+    e = s.ejecutar_confirmado(u, "alta_empresa", {"nif": generador_empresas.cif_aleatorio(rnd), "razon_social": f"D{semilla}",
+                                                  "domicilio_social": "x", "territorio": "gipuzkoa"}).valor
+    s.ejecutar_confirmado(u, "abrir_ejercicio", {"empresa": e, "ejercicio": 2026})
+    for codigo, nombre in generador_facturas.GASTOS + generador_facturas.INGRESOS + generador_facturas.INVERSION:
+        s.ejecutar_confirmado(u, "crear_subcuenta", {"empresa": e, "codigo": codigo, "nombre": nombre})
+    facturas = generador_facturas.generar(semilla, rnd.randint(40, 120))
+    for f in facturas:
+        s.ejecutar_confirmado(u, "registrar_factura", {"empresa": e, **f.parametros})
+    try:
+        s.ejecutar_confirmado(u, "contabilizar_facturas", {"empresa": e})
+    except ErrorUsuario:
+        pass
+    emp = generador_empresas.EmpresaSintetica(semilla, "", "", 2026, [], [])
+    verificar_declaraciones(semilla, facturas, emp, e, s, u, areas)
+    conn.close()
+
+
 def _ids(servicio, modelo, anio):
     paquete = servicio.motor.paquete("gipuzkoa", anio)
     definicion = next(m for m in paquete.modelos if m.codigo == modelo)
@@ -336,7 +360,8 @@ def informe_markdown(r: dict) -> str:
     return "\n".join(lineas) + "\n"
 
 
-def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 0.2, facturas: int = 60) -> dict:
+def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 0.2, facturas: int = 60,
+             empresas_avisos: int = 5, empresas_declaraciones: int = 0) -> dict:
     """Mitad de las empresas sin facturas (se cuadra el balance completo) y mitad con facturas."""
     areas = {n: Area() for n in AREAS}
     inicio = time.time()
@@ -344,7 +369,14 @@ def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 
         for i in range(empresas):
             n_fact = facturas if (facturas and i % 2 == 1) else 0
             verificar_empresa(semilla * 100_003 + i, asientos, areas, prob_deshacer, Path(tmp), n_fact)
+    from tests.agents import auditor_avisos
+
+    for i in range(empresas_avisos):
+        auditor_avisos.verificar(semilla * 7_001 + i, areas)
+    for i in range(empresas_declaraciones):
+        verificar_solo_declaraciones(semilla * 3_001 + i, areas)
     return informe(areas, {"empresas": empresas, "asientos": asientos, "facturas": facturas, "semilla": semilla,
+                           "empresas_avisos": empresas_avisos, "empresas_declaraciones": empresas_declaraciones,
                            "prob_deshacer": prob_deshacer}, time.time() - inicio)
 
 
@@ -354,10 +386,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--asientos", type=int, default=150)
     ap.add_argument("--semilla", type=int, default=1)
     ap.add_argument("--facturas", type=int, default=200, help="Facturas por empresa (en la mitad de las empresas)")
+    ap.add_argument("--empresas-avisos", type=int, default=150, help="Empresas del auditor de avisos")
+    ap.add_argument("--empresas-declaraciones", type=int, default=190,
+                    help="Empresas adicionales solo para el calculador de declaraciones (16 periodos × 3 modelos cada una)")
     ap.add_argument("--prob-deshacer", type=float, default=0.2)
     ap.add_argument("--informe", type=Path, default=None, help="Carpeta donde guardar el informe")
     args = ap.parse_args(argv)
-    r = ejecutar(args.empresas, args.asientos, args.semilla, args.prob_deshacer, args.facturas)
+    r = ejecutar(args.empresas, args.asientos, args.semilla, args.prob_deshacer, args.facturas, args.empresas_avisos,
+                 args.empresas_declaraciones)
     texto = informe_markdown(r)
     print(texto)
     if args.informe:

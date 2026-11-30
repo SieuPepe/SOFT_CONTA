@@ -10,8 +10,8 @@ Estado por módulo (SPEC §14, Fase 1):
 | M4 Bancos y tesorería | Norma 43 y CSV, conciliación automática prudente, reglas, conciliación manual, previsión de tesorería. **Pendiente**: PDF, PSD2 (más adelante), cobros/pagos parciales |
 | Libros IVA | Libro de facturas expedidas y recibidas |
 | 303, 111, 115 | Borrador casilla a casilla con origen de cada cifra, avisos de datos que faltan, validación cruzada con la contabilidad, marcar como presentada (con justificante) y contabilizar liquidación y pago |
-| M6 Calendario y avisos | Bloque 4 |
-| M10 Cuadro de mando | Bloque 4 |
+| M6 Calendario y avisos | Vencimientos (perfil fiscal × plazos del paquete), avisos locales que se repiten hasta marcar la declaración como presentada, con lo que falta (facturas sin revisar/contabilizar, banco sin conciliar). Antelación configurable (valor provisional: 15 días; la frecuencia definitiva está pendiente, SPEC §15). Datos para el servidor limitados a P3 (`core/calendar/sincronizacion.py`); el envío por correo es de Fase 3. **El paquete de Gipuzkoa aún no tiene plazos**: hasta cargar los oficiales verificados, el calendario lo avisa y no genera vencimientos |
+| M10 Cuadro de mando | Próximas declaraciones, tesorería y saldos, ingresos/gastos, IVA y retenciones del trimestre, facturas por revisar, cobros/pagos pendientes; cada cifra indica la consulta que la detalla |
 | M11 Asistente | Bloque 5 (pendiente de elegir el modelo de IA) |
 
 ## Lo que NO está verificado (importante)
@@ -37,7 +37,10 @@ Estado por módulo (SPEC §14, Fase 1):
 - `conciliacion_bancaria`: ningún movimiento se concilia solo con una factura que no es
   la suya (dejarlo pendiente no es fallo; se informa de la cobertura automática).
 - `calculo_declaraciones`: cada línea de los borradores 303, 111 y 115 coincide al
-  céntimo con un calculador independiente.
+  céntimo con un calculador independiente (≈ 3.000 casos por modelo, periodos mensuales
+  y trimestrales).
+- `avisos`: con territorios sintéticos (modelos, condiciones y plazos aleatorios), ningún
+  vencimiento o aviso falta, sobra, tiene otra fecha u otro estado (≈ 30.000 casos).
 
 La batería encontró un fallo real de conciliación (pago asignado a otra factura del
 mismo importe); está corregido y en `tests/regression` (R004).

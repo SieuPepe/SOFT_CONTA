@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-PERIODOS = {"1T": (1, 3), "2T": (4, 6), "3T": (7, 9), "4T": (10, 12)}
+PERIODOS = {"1T": (1, 3), "2T": (4, 6), "3T": (7, 9), "4T": (10, 12), **{f"{m:02d}": (m, m) for m in range(1, 13)}}
 
 
 def _en_periodo(f, anio: int, periodo: str) -> bool:
