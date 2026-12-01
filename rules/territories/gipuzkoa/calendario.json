@@ -1,0 +1,12 @@
+{
+  "fuente_ics": {
+    "descripcion": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar)",
+    "url": "https://www.gipuzkoa.eus/es/web/ogasuna/calendario-fiscal/busqueda?p_p_id=HWE_SiteTools_portlet_calFiscal_HWESiteToolsPortletCalFiscalPortlet&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_HWE_SiteTools_portlet_calFiscal_HWESiteToolsPortletCalFiscalPortlet_action=eventosPorBusqueda&_HWE_SiteTools_portlet_calFiscal_HWESiteToolsPortletCalFiscalPortlet_isCalendar=true&_HWE_SiteTools_portlet_calFiscal_HWESiteToolsPortletCalFiscalPortlet_from={desde}&_HWE_SiteTools_portlet_calFiscal_HWESiteToolsPortletCalFiscalPortlet_to={hasta}",
+    "pagina": "https://www.gipuzkoa.eus/es/web/ogasuna/calendario-fiscal/busqueda"
+  },
+  "defecto": {"min_dias": 15, "max_dias": {"mensual": 62, "trimestral": 62, "anual": 240}},
+  "reglas": {
+    "300": {"excluir_periodos": ["4T"], "motivo_exclusion": "el 4T se declara en el modelo anual 390 (ficha oficial del modelo 300)"},
+    "320": {"excluir_periodos": ["12"], "motivo_exclusion": "diciembre se declara en el modelo anual 390 (ficha oficial del modelo 320)"}
+  }
+}

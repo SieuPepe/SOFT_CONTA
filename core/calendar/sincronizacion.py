@@ -23,7 +23,8 @@ def datos_para_servidor(conn, motor, empresa_id: int, ejercicio: int, hoy: date)
     return {
         "empresa": {c: e[c] for c in CAMPOS_EMPRESA},
         "declaraciones": [
-            {"modelo": v.modelo, "ejercicio": v.ejercicio, "periodo": v.periodo, "vence": v.vence.isoformat(),
+            {"modelo": v.modelo, "ejercicio": v.ejercicio, "periodo": v.periodo,
+             "vence": v.vence.isoformat() if v.vence else None,
              "estado": "presentada" if v.estado == "presentada" else "pendiente"}
             for v in lista
         ],

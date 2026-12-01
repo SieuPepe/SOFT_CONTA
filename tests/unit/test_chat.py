@@ -78,22 +78,22 @@ def test_falta_el_periodo(chat):
 
 def test_cambio_solo_con_confirmacion_explicita(conn, chat):
     antes = conn.total_changes
-    r = chat.responder("prepara el 303 del tercer trimestre")
+    r = chat.responder("prepara el 300 del tercer trimestre")
     assert r.accion == "borrador_modelo" and "Resultado" in r.texto
-    r = chat.responder("marca el 303 del tercer trimestre como presentado")
+    r = chat.responder("marca el 300 del tercer trimestre como presentado")
     assert r.propuesta is not None and r.accion == "marcar_presentada"
     assert conn.total_changes == antes
     r = chat.responder("¿cuánto dinero tengo en el banco?")  # otra cosa: descarta la propuesta
     assert "descartado" in r.texto and conn.total_changes == antes
-    chat.responder("marca el 303 del tercer trimestre como presentado")
+    chat.responder("marca el 300 del tercer trimestre como presentado")
     r = chat.responder("sí")
     assert r.operacion_id is not None
     assert conn.execute("SELECT COUNT(*) FROM declaraciones").fetchone()[0] == 1
 
 
 def test_mismo_resultado_que_el_menu(servicio, admin, datos, chat):
-    r = chat.responder("marca el 111 del 3T como presentado")
-    directo = servicio.proponer(admin, "marcar_presentada", {"empresa": datos, "modelo": "111", "ejercicio": 2026,
+    r = chat.responder("marca el 110 del 3T como presentado")
+    directo = servicio.proponer(admin, "marcar_presentada", {"empresa": datos, "modelo": "110", "ejercicio": 2026,
                                                              "periodo": "3T", "fecha": HOY.isoformat()})
     assert r.propuesta.resumen == directo.resumen
 
@@ -127,3 +127,19 @@ def test_varias_empresas_pregunta_cual(servicio, admin, datos):
     assert "¿De qué empresa?" in r.texto
     r = chat.responder("Otra")
     assert r.accion == "cuentas_bancarias" and r.parametros["empresa"] == 2
+
+
+def test_iva_elige_el_modelo_del_paquete_segun_año_y_perfil(servicio, admin, datos, chat):
+    r = chat.responder("¿cuánto sale el IVA del tercer trimestre?")
+    assert r.parametros["modelo"] == "300"           # Gipuzkoa 2026: modelo 300
+    servicio.ejecutar_confirmado(admin, "abrir_ejercicio", {"empresa": datos, "ejercicio": 2027})
+    r = chat.responder("prepara el IVA del primer trimestre de 2027")
+    assert r.parametros["modelo"] == "303"           # Gipuzkoa 2027: nuevo modelo 303 (OF 418/2026)
+    r = chat.responder("IVA anual de 2026")
+    assert r.parametros["modelo"] == "390"
+    r = chat.responder("retenciones de profesionales del 3T")
+    assert r.parametros["modelo"] in ("110", "111")
+    servicio.ejecutar_confirmado(admin, "guardar_perfil_fiscal", {
+        "empresa": datos, "ejercicio": 2026, "forma_juridica": "SL", "regimen_iva": "general",
+        "tiene_empleados": "sí", "paga_profesionales": "sí", "tiene_alquileres": "no", "sii": "no"})
+    assert chat.responder("retenciones de profesionales del 3T").parametros["modelo"] == "110"

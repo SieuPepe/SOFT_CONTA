@@ -42,3 +42,26 @@ def test_instalar_solo_una_vez(conn, admin):
 
     with pytest.raises(ErrorAccion):
         instalar(conn, "otro")
+
+
+def test_migracion_anade_columna_a_base_antigua(tmp_path):
+    """Una base de datos creada antes de la v4 (sin «gran_empresa») se actualiza al abrirla."""
+    import sqlite3
+
+    from core.db import conectar
+
+    ruta = str(tmp_path / "antigua.sqlite3")
+    conn = conectar(ruta)
+    conn.close()
+    bruta = sqlite3.connect(ruta)
+    bruta.executescript("""
+        DROP TRIGGER IF EXISTS audit_perfiles_fiscales_I; DROP TRIGGER IF EXISTS audit_perfiles_fiscales_U;
+        DROP TRIGGER IF EXISTS audit_perfiles_fiscales_D;
+        ALTER TABLE perfiles_fiscales DROP COLUMN gran_empresa;
+        UPDATE meta SET valor = '3' WHERE clave = 'version_esquema';""")
+    bruta.commit()
+    bruta.close()
+    conn = conectar(ruta)
+    columnas = {f[1] for f in conn.execute("PRAGMA table_info(perfiles_fiscales)")}
+    assert "gran_empresa" in columnas
+    assert conn.execute("SELECT valor FROM meta WHERE clave = 'version_esquema'").fetchone()[0] == "4"

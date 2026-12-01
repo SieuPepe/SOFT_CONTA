@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from importlib import resources
 from typing import Iterator
 
-VERSION_ESQUEMA = 3
+VERSION_ESQUEMA = 4
 
 # Tablas de negocio con trazabilidad y deshacer automáticos.
 TABLAS_AUDITADAS = (
@@ -52,11 +52,25 @@ def _inicializar(conn: sqlite3.Connection) -> None:
     with transaccion(conn):
         for sentencia in _sentencias(resources.files("core.db").joinpath("schema.sql").read_text("utf-8")):
             conn.execute(sentencia)
+        _migrar_columnas(conn)
         instalar_disparadores(conn, TABLAS_AUDITADAS)
         conn.execute(
             "INSERT OR REPLACE INTO meta (clave, valor) VALUES ('version_esquema', ?)",
             (str(VERSION_ESQUEMA),),
         )
+
+
+# Columnas añadidas a tablas que ya existían (las bases de datos antiguas se actualizan al abrirse).
+COLUMNAS_NUEVAS = (
+    ("perfiles_fiscales", "gran_empresa", "INTEGER NOT NULL DEFAULT 0 CHECK (gran_empresa IN (0, 1))"),  # v4
+)
+
+
+def _migrar_columnas(conn: sqlite3.Connection) -> None:
+    for tabla, columna, definicion in COLUMNAS_NUEVAS:
+        existentes = {f[1] for f in conn.execute(f"PRAGMA table_info({tabla})")}
+        if columna not in existentes:
+            conn.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {definicion}")
 
 
 def _version(conn: sqlite3.Connection) -> int:

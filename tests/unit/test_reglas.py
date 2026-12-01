@@ -10,7 +10,7 @@ from rules.common.paquete import sellar
 
 PERFIL = {"territorio": "gipuzkoa", "ejercicio": 2026, "empresa_id": 1, "forma_juridica": "SL",
           "regimen_iva": "general", "tiene_empleados": False, "paga_profesionales": False,
-          "tiene_alquileres": False, "sii": False}
+          "tiene_alquileres": False, "sii": False, "gran_empresa": False}
 
 
 def test_condiciones():
@@ -30,25 +30,41 @@ def test_paquete_gipuzkoa_carga_y_todo_tiene_fuente():
     motor = MotorReglas()
     p = motor.paquete("gipuzkoa", 2026)
     assert p.estado == "desarrollo"
-    assert {m.codigo for m in p.modelos} >= {"303", "390", "111", "115", "190", "180", "200"}
+    codigos = {m.codigo for m in p.modelos}
+    # Fichas oficiales (2026-12-01): IVA 300 trimestral / 320 mensual grandes empresas / 390 anual;
+    # retenciones 110 trimestral / 111 mensual grandes empresas; 115.
+    assert codigos == {"300", "320", "390", "110", "111", "115", "190", "180", "200"}
+    assert "303" not in codigos and "202" not in codigos  # el 303 foral empieza en 2027; el 202 no aplica
     for m in p.modelos:
-        assert m.fuente.referencia
-        # Nada está verificado contra la Hacienda Foral todavía (AGENTS.md)
-        assert m.fuente.verificacion == "por_verificar"
-    assert p.plazos == ()  # no se inventan plazos
-    assert "202" not in {m.codigo for m in p.modelos}  # SPEC §10: no asumir el 202 estatal
+        assert m.fuente.referencia and m.categoria
+        if m.borrador:
+            assert m.borrador["fuente"]["verificacion"] == "por_verificar"  # casillas aún sin cotejar
+    for plazo in p.plazos:
+        assert plazo["fuente"]["referencia"].startswith("Calendario fiscal oficial")
+    assert "303" in {m.codigo for m in motor.paquete("gipuzkoa", 2027).modelos}
 
 
 @pytest.mark.parametrize("cambios,esperados", [
-    ({}, {"303", "390", "200"}),
-    ({"tiene_empleados": True}, {"303", "390", "111", "190", "200"}),
-    ({"paga_profesionales": True}, {"303", "390", "111", "190", "200"}),
-    ({"tiene_alquileres": True}, {"303", "390", "115", "180", "200"}),
+    ({}, {"300", "390", "200"}),
+    ({"tiene_empleados": True}, {"300", "390", "110", "190", "200"}),
+    ({"paga_profesionales": True}, {"300", "390", "110", "190", "200"}),
+    ({"tiene_alquileres": True}, {"300", "390", "115", "180", "200"}),
     ({"regimen_iva": "exento"}, {"200"}),
+    ({"gran_empresa": True}, {"320", "390", "200"}),
+    ({"gran_empresa": True, "tiene_empleados": True, "tiene_alquileres": True},
+     {"320", "390", "111", "190", "115", "180", "200"}),
 ])
 def test_modelos_aplicables(cambios, esperados):
     modelos = MotorReglas().modelos_aplicables({**PERFIL, **cambios})
     assert {m.codigo for m in modelos} == esperados
+
+
+def test_periodicidad_segun_perfil():
+    motor = MotorReglas()
+    per = {m.codigo: m.periodicidad for m in motor.modelos_aplicables({**PERFIL, "tiene_alquileres": True})}
+    assert per["115"] == "trimestral"
+    per = {m.codigo: m.periodicidad for m in motor.modelos_aplicables({**PERFIL, "tiene_alquileres": True, "gran_empresa": True})}
+    assert per["115"] == "mensual"
 
 
 def test_sin_paquete_para_el_ejercicio():
@@ -119,6 +135,6 @@ def test_accion_modelos_aplicables(servicio, admin, empresa):
         "empresa": empresa, "ejercicio": 2026, "forma_juridica": "SL", "regimen_iva": "general",
         "tiene_empleados": "sí", "paga_profesionales": "no", "tiene_alquileres": "sí", "sii": "no"})
     t = servicio.consultar(admin, "modelos_aplicables", {"empresa": empresa, "ejercicio": 2026})
-    assert [f["codigo"] for f in t.filas] == ["303", "390", "111", "190", "115", "180", "200"]
+    assert [f["codigo"] for f in t.filas] == ["300", "390", "110", "115", "190", "180", "200"]
     assert "gipuzkoa/2026" in t.origen
-    assert all(f["verificacion"] == "por_verificar" for f in t.filas)
+    assert all(f["verificacion"] == "verificado" for f in t.filas)

@@ -414,6 +414,8 @@ _P_PERFIL = (
     Parametro("paga_profesionales", "booleano", "¿Paga a profesionales con retención?"),
     Parametro("tiene_alquileres", "booleano", "¿Paga alquileres de locales con retención?"),
     Parametro("sii", "booleano", "¿Está en el SII?"),
+    Parametro("gran_empresa", "booleano", "¿Volumen de operaciones del año anterior por encima del umbral de "
+              "«gran empresa» de su territorio? (en Gipuzkoa, 6.010.121,04 €)", obligatorio=False, por_defecto=False),
 )
 
 

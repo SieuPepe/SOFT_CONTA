@@ -245,8 +245,10 @@ def _valor(texto: str):
 
 def verificar_declaraciones(semilla, facturas, emp, empresa_id, servicio, usuario, areas) -> None:
     area = areas["calculo_declaraciones"]
-    for modelo, calcular in calculador_declaraciones.CALCULADORES.items():
-        for periodo in calculador_declaraciones.PERIODOS:
+    paquete = servicio.motor.paquete("gipuzkoa", emp.anio)
+    for modelo, categoria, periodos in calculador_declaraciones.modelos_a_verificar(paquete):
+        calcular = calculador_declaraciones.CALCULADORES[categoria]
+        for periodo in periodos:
             esperado = calcular(facturas, emp.anio, periodo)
             tabla = servicio.consultar(usuario, "borrador_modelo", {"empresa": empresa_id, "modelo": modelo,
                                                                      "ejercicio": emp.anio, "periodo": periodo})

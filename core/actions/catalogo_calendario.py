@@ -24,8 +24,9 @@ def _hoy(p: dict) -> date:
 
 def _vencimientos(ctx: Contexto, p: dict) -> Tabla:
     lista, avisos = cal.vencimientos(ctx.conn, ctx.motor, p["empresa"], p["ejercicio"], _hoy(p))
-    filas = [{"vence": v.vence.isoformat(), "modelo": v.modelo, "nombre": v.nombre, "periodo": v.periodo,
-              "estado": v.estado, "presentada": v.fecha_presentacion or "",
+    filas = [{"vence": v.vence.isoformat() if v.vence else "", "modelo": v.modelo, "nombre": v.nombre,
+              "periodo": v.periodo, "estado": v.estado.replace("sin_plazo", "sin plazo publicado"),
+              "presentada": v.fecha_presentacion or "",
               "fuente": f"{v.fuente} ({v.verificacion.replace('_', ' ')})"} for v in lista]
     return Tabla(
         (Columna("vence", "Vence", "fecha"), Columna("modelo", "Modelo"), Columna("nombre", "Declaración"),
@@ -44,9 +45,13 @@ def _avisos(ctx: Contexto, p: dict) -> Tabla:
     lista = cal.avisos(ctx.conn, ctx.motor, p["empresa"], hoy)
     filas = []
     for v, faltan in lista:
-        dias = (v.vence - hoy).days
-        cuando = f"vence en {dias} días" if dias > 0 else ("vence HOY" if dias == 0 else f"VENCIDA hace {-dias} días")
-        filas.append({"vence": v.vence.isoformat(), "modelo": v.modelo, "periodo": f"{v.periodo}/{v.ejercicio}",
+        if v.vence is None:
+            cuando = "plazo oficial aún no publicado (el periodo ya ha terminado)"
+        else:
+            dias = (v.vence - hoy).days
+            cuando = f"vence en {dias} días" if dias > 0 else ("vence HOY" if dias == 0 else f"VENCIDA hace {-dias} días")
+        filas.append({"vence": v.vence.isoformat() if v.vence else "", "modelo": v.modelo,
+                      "periodo": f"{v.periodo}/{v.ejercicio}",
                       "cuando": cuando, "faltan": "; ".join(faltan) or "—"})
     return Tabla(
         (Columna("vence", "Vence", "fecha"), Columna("modelo", "Modelo"), Columna("periodo", "Periodo"),
@@ -96,7 +101,8 @@ def _cuadro(ctx: Contexto, p: dict) -> Tabla:
     if lista:
         for v, faltan in lista:
             fila("Próximas declaraciones", f"Modelo {v.modelo} {v.periodo}/{v.ejercicio}",
-                 f"vence {v.vence.isoformat()}" + (" (VENCIDA)" if v.vence < hoy else ""),
+                 (f"vence {v.vence.isoformat()}" + (" (VENCIDA)" if v.vence < hoy else "")) if v.vence
+                 else "plazo aún no publicado",
                  ("Faltan: " + "; ".join(faltan)) if faltan else "calendario_fiscal")
     else:
         fila("Próximas declaraciones", "Pendientes en plazo de aviso", "ninguna", "calendario_fiscal")
@@ -120,16 +126,22 @@ def _cuadro(ctx: Contexto, p: dict) -> Tabla:
         fila("Resultados", "Resultado provisional", formatear(ingresos - gastos), "ingresos − gastos")
     # IVA y retenciones del trimestre
     perfil = perfil_mod.perfil(conn, e, hoy.year)
-    aplicables = {m.codigo for m in ctx.motor.modelos_aplicables(perfil)} if perfil else set()
-    for modelo in ("303", "111", "115"):
-        if modelo not in aplicables:
+    periodicos = ("iva_periodico", "retenciones_trabajo_actividades", "retenciones_arrendamientos")
+    try:
+        aplicables = ctx.motor.modelos_aplicables(perfil) if perfil else []
+        categorias = {m.codigo: m.categoria for m in ctx.motor.paquete(perfil["territorio"], hoy.year).modelos} if perfil else {}
+    except LookupError:
+        aplicables, categorias = [], {}
+    for m in aplicables:
+        if categorias.get(m.codigo) not in periodicos:
             continue
+        periodo = f"{hoy.month:02d}" if m.periodicidad == "mensual" else _trimestre(hoy)
         try:
-            b = tax.preparar_borrador(conn, ctx.motor, e, modelo, hoy.year, _trimestre(hoy))
-            fila("IVA y retenciones del trimestre", f"Modelo {modelo} {_trimestre(hoy)} (borrador, por verificar)",
-                 formatear(b.resultado), f"borrador_modelo modelo={modelo} periodo={_trimestre(hoy)}")
+            b = tax.preparar_borrador(conn, ctx.motor, e, m.codigo, hoy.year, periodo)
+            fila("IVA y retenciones del periodo", f"Modelo {m.codigo} {periodo} (borrador, por verificar)",
+                 formatear(b.resultado), f"borrador_modelo modelo={m.codigo} periodo={periodo}")
         except Exception as exc:  # noqa: BLE001 - el cuadro de mando nunca debe fallar entero
-            fila("IVA y retenciones del trimestre", f"Modelo {modelo}", "no disponible", str(exc))
+            fila("IVA y retenciones del periodo", f"Modelo {m.codigo}", "no disponible", str(exc))
     # Facturas
     for estado, texto in (("revisar", "Facturas por revisar"), ("lista", "Facturas sin contabilizar")):
         n = conn.execute("SELECT COUNT(*) FROM facturas WHERE empresa_id = ? AND estado = ?", (e, estado)).fetchone()[0]

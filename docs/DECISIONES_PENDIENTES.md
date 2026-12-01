@@ -10,7 +10,7 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
 | Lector de facturas existente | M1 (Fase 1). `ai/extraction` vacío |
 | Convenios colectivos | M7 (Fase 2) |
 | Frecuencia de repetición de avisos | M6 (Fase 1) |
-| Pagos a cuenta del IS en Gipuzkoa | Anotado en `pendientes` del paquete `gipuzkoa/2026`; no se incluye el 202 |
+| Pagos a cuenta del IS en Gipuzkoa | **Aclarado (ficha oficial del 202, 2026-12-01)**: solo lo presentan las entidades que tributan conjuntamente al Estado y a la Diputación. No se incluye en el paquete; confirmar que ninguna empresa piloto tributa conjuntamente |
 | Servicios de la Hacienda Foral / colaborador social | Fase posterior (§7.3) |
 | Consulta TicketBAI de recibidas automatizable | Fase 1 (M1) |
 | Proveedor de datos del Registro Mercantil | Fase 3 (alta web) |
@@ -20,10 +20,16 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
 
 ## Otras cuestiones abiertas detectadas en Fase 0
 
-- **Datos normativos sin verificar.** El paquete `rules/territories/gipuzkoa/2026`
-  solo recoge lo que dice SPEC §10. Todo está marcado `por_verificar` y **no hay
-  plazos** hasta cotejarlos con el calendario oficial de la Hacienda Foral.
-  Las periodicidades de 303, 111 y 115 quedan «pendiente».
+- **Modelos y plazos de Gipuzkoa** (2026-12-01): cotejados con las fichas oficiales y
+  cargados desde el calendario fiscal oficial (ver `docs/ACTUALIZACION_ANUAL.md`).
+  Corrigen SPEC §10: el IVA periódico de 2026 es el **300** (el 4T va en el 390) o el
+  **320** (grandes empresas); desde 2027, el **303** (OF 418/2026). Retenciones: **110**
+  trimestral y **111** mensual solo para grandes empresas. **Plazos cargados «pendientes
+  de revisión humana»**: revisar y firmar con `admin.actualizar_plazos --revisado-por`.
+- **Pendiente**: casillas oficiales de los borradores; resumen anual del 390 (hoy el
+  borrador calcula la liquidación del último periodo); modelo 347 y exención con
+  TicketBAI (la ficha del 347 no la menciona); 390 de 2027 (con el 303 el 4T ya no va
+  en el 390).
 - **Cuadro de cuentas PGC PyMEs** (`core/accounting/pgc_pymes.csv`): transcrito,
   pendiente de cotejar con el texto consolidado del BOE (RD 1515/2007 y RD 1/2021).
 - **Firma de paquetes normativos.** Hoy se comprueban huellas SHA-256 y solo se

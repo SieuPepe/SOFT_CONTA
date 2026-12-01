@@ -91,6 +91,21 @@ def _esperado_ig(facturas, tipo, desde, hasta):
     return {"ingresos": ingresos, "gastos": gastos, "resultado": ingresos - gastos}[tipo]
 
 
+# Modelos de Gipuzkoa 2026 que usa el agente (los lee del paquete por su categoría).
+def _modelos_2026():
+    from rules import MotorReglas
+
+    paquete = MotorReglas().paquete("gipuzkoa", 2026)
+    categoria = {m.codigo: m.categoria for m in paquete.modelos}
+    trimestrales = [m.codigo for m in paquete.modelos if m.borrador and m.categoria != "iva_anual"
+                    and {"trimestral"} <= {p["valor"] for p in m.periodicidad}]
+    anual = next(m.codigo for m in paquete.modelos if m.categoria == "iva_anual")
+    return categoria, trimestrales, anual
+
+
+CATEGORIA, MODELOS_TRIMESTRALES, MODELO_ANUAL = _modelos_2026()
+
+
 def verificar(semilla: int, areas, preguntas: int = 30, ordenes: int = 30) -> None:
     rnd = random.Random(semilla)
     hoy = date(2027, rnd.randint(1, 3), rnd.randint(1, 28))
@@ -128,7 +143,7 @@ def verificar(semilla: int, areas, preguntas: int = 30, ordenes: int = 30) -> No
             cifras.caso(ok, f"[{semilla}] «{pregunta}» (hoy {hoy}): esperado {tipo} {desde}–{hasta} = {esperado}; "
                             f"obtenido {r.accion} {r.parametros} = {obtenido}")
         elif clase < 0.85:
-            modelo = rnd.choice(["303", "111", "115"])
+            modelo = rnd.choice(MODELOS_TRIMESTRALES)
             t = rnd.randint(1, 4)
             texto_t = rnd.choice(TRIM[t]).format(a=2026)
             if "2026" not in texto_t:
@@ -136,7 +151,7 @@ def verificar(semilla: int, areas, preguntas: int = 30, ordenes: int = 30) -> No
             pregunta = rnd.choice(["prepara el {m} del {t}", "borrador del modelo {m} del {t}", "¿cuánto sale el {m} del {t}?",
                                    "dame el {m} del {t}"]).format(m=modelo, t=texto_t)
             r = chat.responder(pregunta)
-            esperado = calculador_declaraciones.CALCULADORES[modelo](facturas, 2026, f"{t}T")["resultado"]
+            esperado = calculador_declaraciones.CALCULADORES[CATEGORIA[modelo]](facturas, 2026, f"{t}T")["resultado"]
             obtenido = _cifra(r.texto, "(Resultado|Total a ingresar)")
             ok = (r.accion == "borrador_modelo" and r.parametros.get("modelo") == modelo
                   and r.parametros.get("periodo") == f"{t}T" and r.parametros.get("ejercicio") == 2026 and obtenido == esperado)
@@ -161,8 +176,8 @@ def verificar(semilla: int, areas, preguntas: int = 30, ordenes: int = 30) -> No
     for _ in range(ordenes):
         clase = rnd.random()
         if clase < 0.5:
-            modelo = rnd.choice(["303", "111", "115", "390"])
-            if modelo == "390":
+            modelo = rnd.choice(MODELOS_TRIMESTRALES + [MODELO_ANUAL])
+            if modelo == MODELO_ANUAL:
                 periodo, texto_t = "anual", "anual de 2026"
             else:
                 t = rnd.randint(1, 4)

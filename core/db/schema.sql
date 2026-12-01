@@ -1,4 +1,4 @@
--- Esquema de la base de datos local (SQLite). Versión 2.
+-- Esquema de la base de datos local (SQLite). Versión 4.
 -- Solo se AÑADEN tablas con IF NOT EXISTS: una base de datos antigua se actualiza al abrirla.
 -- Importes en céntimos (INTEGER). Fechas en ISO 8601 (TEXT, AAAA-MM-DD).
 -- Las tablas de negocio tienen trazabilidad automática (ver core/audit):
@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS perfiles_fiscales (
     paga_profesionales INTEGER NOT NULL CHECK (paga_profesionales IN (0, 1)),
     tiene_alquileres INTEGER NOT NULL CHECK (tiene_alquileres IN (0, 1)),
     sii INTEGER NOT NULL CHECK (sii IN (0, 1)),
+    -- Volumen de operaciones del año anterior por encima del umbral del territorio (v4)
+    gran_empresa INTEGER NOT NULL DEFAULT 0 CHECK (gran_empresa IN (0, 1)),
     UNIQUE (empresa_id, ejercicio)
 );
 

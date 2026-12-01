@@ -17,7 +17,7 @@ def _en_periodo(f, anio: int, periodo: str) -> bool:
     return f.fecha.year == anio and m1 <= f.fecha.month <= m2
 
 
-def modelo_303(facturas, anio: int, periodo: str) -> dict[str, int]:
+def modelo_iva(facturas, anio: int, periodo: str) -> dict[str, int]:
     v: dict[str, int] = {}
 
     def suma(clave_linea: str, importe: int) -> None:
@@ -97,4 +97,22 @@ def modelo_115(facturas, anio, periodo):
     return v
 
 
-CALCULADORES = {"303": modelo_303, "111": modelo_111, "115": modelo_115}
+def modelo_iva_anual(facturas, anio, periodo):
+    """Gipuzkoa 2026: el 390 liquida el último trimestre (empresas sin perfil de gran empresa)."""
+    return modelo_iva(facturas, anio, "4T")
+
+
+# Por concepto (categoría del paquete), no por código: el código cambia con el territorio y el año.
+CALCULADORES = {"iva_periodico": modelo_iva, "iva_anual": modelo_iva_anual,
+                "retenciones_trabajo_actividades": modelo_111, "retenciones_arrendamientos": modelo_115}
+PERIODOS_DE = {"trimestral": ["1T", "2T", "3T", "4T"], "mensual": [f"{m:02d}" for m in range(1, 13)], "anual": ["anual"]}
+
+
+def modelos_a_verificar(paquete):
+    """(código, categoría, periodos) de los modelos con borrador del paquete."""
+    resultado = []
+    for m in paquete.modelos:
+        if m.borrador and m.categoria in CALCULADORES:
+            periodos = [p for per in sorted({x["valor"] for x in m.periodicidad}) for p in PERIODOS_DE[per]]
+            resultado.append((m.codigo, m.categoria, periodos))
+    return resultado

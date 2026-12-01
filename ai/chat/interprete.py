@@ -118,11 +118,11 @@ def _modelo_conocido(t: str, ctx) -> str | None:
     return None
 
 
-def _modelo_retenciones(t: str) -> str | None:
+def _categoria_retenciones(t: str) -> str | None:
     if contiene(t, "alquiler*", "arrendamiento*", "local*"):
-        return "115"
+        return "retenciones_arrendamientos"
     if contiene(t, "profesional*", "trabajador*", "nomina*", "asesor*", "autonomo*"):
-        return "111"
+        return "retenciones_trabajo_actividades"
     return None
 
 
@@ -240,19 +240,39 @@ class InterpreteReglas:
     def _modelo(self, t, ctx):
         modelo = _modelo_conocido(t, ctx)
         es_iva = contiene(t, "iva") and contiene(t, "trimestre", "liquidacion", "declaracion", "pagar", "sale",
-                                                 "cuanto", "prepara*", "borrador", "1t", "2t", "3t", "4t", *MESES)
+                                                 "cuanto", "prepara*", "borrador", "1t", "2t", "3t", "4t", "anual",
+                                                 *MESES)
         es_ret = contiene(t, "retencion*")
         if not (modelo and contiene(t, "prepara*", "borrador", "calcula*", "modelo", "sale", "dame", "ver", "ensena*",
                                     "como va", "cuanto", "haz")) and not es_iva and not es_ret:
             return None
+        i = Intencion("borrador_modelo", explicacion="")
         if not modelo:
-            modelo = "303" if es_iva else _modelo_retenciones(t)
-        i = Intencion("borrador_modelo", explicacion=f"Entiendo: borrador del modelo {modelo or '?'}")
+            # El código del modelo depende del territorio, del año y del perfil: se busca en el paquete normativo.
+            p = detectar_periodo(t, ctx.hoy)
+            ejercicio = p.ejercicio if p else ctx.hoy.year
+            periodicidad = None if not (p and p.codigo) else (
+                "anual" if p.codigo == "anual" else "trimestral" if p.codigo.endswith("T") else "mensual")
+            if es_iva:
+                categorias = ["iva_anual"] if (periodicidad == "anual" or contiene(t, "anual", "resumen")) else ["iva_periodico"]
+            else:
+                categoria = _categoria_retenciones(t)
+                categorias = [categoria] if categoria else ["retenciones_trabajo_actividades", "retenciones_arrendamientos"]
+            candidatos = [c for cat in categorias for c in ctx.modelos_de(cat, ejercicio)]
+            if periodicidad and len(candidatos) > 1:
+                encajan = [c for c in candidatos if periodicidad in c["periodicidades"]]
+                candidatos = encajan or candidatos
+            if not candidatos:
+                return Intencion(None, mensaje="No encuentro ese modelo en el paquete normativo de tu territorio para "
+                                               f"{ejercicio}.")
+            if len(candidatos) == 1:
+                modelo = candidatos[0]["codigo"]
+            else:
+                i.preguntas.append(Pregunta("modelo", "¿Qué modelo?",
+                                            [(f"{c['codigo']} — {c['nombre']}", c["codigo"]) for c in candidatos], "opcion"))
+        i.explicacion = f"Entiendo: borrador del modelo {modelo or '?'}"
         if modelo:
             i.parametros["modelo"] = modelo
-        else:
-            i.preguntas.append(Pregunta("modelo", "¿Qué retenciones: de profesionales y trabajadores (111) o de alquileres (115)?",
-                                        [("111", "111"), ("115", "115")], "opcion"))
         _periodo_modelo(i, t, ctx, modelo)
         return i
 

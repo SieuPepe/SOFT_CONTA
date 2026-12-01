@@ -76,8 +76,8 @@ def valores(t):
     return {f["descripcion"]: f["valor"] for f in t.filas}
 
 
-def test_borrador_303(servicio, admin, trimestre):
-    t = servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "303", "ejercicio": 2026, "periodo": "1T"})
+def test_borrador_300(servicio, admin, trimestre):
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "300", "ejercicio": 2026, "periodo": "1T"})
     por = {f["descripcion"]: f["valor"] for f in t.filas}
     assert por["Régimen general 21 %: base imponible"] == "1.000,00"
     assert por["Régimen general 21 %: cuota"] == "210,00"
@@ -95,8 +95,8 @@ def test_borrador_303(servicio, admin, trimestre):
     assert any("no están contabilizadas" in a for a in t.avisos)
 
 
-def test_borrador_111_y_115(servicio, admin, trimestre):
-    t = servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "111", "ejercicio": 2026, "periodo": "1T"})
+def test_borrador_110_y_115(servicio, admin, trimestre):
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "110", "ejercicio": 2026, "periodo": "1T"})
     por = valores(t)
     assert por["Rendimientos de actividades económicas: número de perceptores"] == "1"
     assert por["Rendimientos de actividades económicas: retenciones e ingresos a cuenta"] == "75,00"
@@ -109,21 +109,21 @@ def test_borrador_111_y_115(servicio, admin, trimestre):
 
 def test_modelo_sin_borrador_y_no_aplicable(servicio, admin, trimestre):
     with pytest.raises(ErrorUsuario, match="aún no está disponible"):
-        servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "390", "ejercicio": 2026, "periodo": "anual"})
+        servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "190", "ejercicio": 2026, "periodo": "anual"})
     with pytest.raises(ErrorUsuario, match="no está en el paquete"):
         servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "999", "ejercicio": 2026, "periodo": "1T"})
 
 
-def test_presentar_303_contabiliza_liquidacion_y_pago(tmp_path, conn, servicio, admin, trimestre):
+def test_presentar_300_contabiliza_liquidacion_y_pago(tmp_path, conn, servicio, admin, trimestre):
     with pytest.raises(ErrorUsuario, match="Contabiliza antes"):
-        servicio.proponer(admin, "marcar_presentada", {"empresa": trimestre, "modelo": "303", "ejercicio": 2026,
+        servicio.proponer(admin, "marcar_presentada", {"empresa": trimestre, "modelo": "300", "ejercicio": 2026,
                                                        "periodo": "1T", "fecha": "2026-04-20"})
     servicio.ejecutar_confirmado(admin, "contabilizar_facturas", {"empresa": trimestre})
-    t = servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "303", "ejercicio": 2026, "periodo": "1T"})
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "300", "ejercicio": 2026, "periodo": "1T"})
     assert not any("Validación cruzada" in a for a in t.avisos)
     just = tmp_path / "justificante.pdf"
     just.write_bytes(b"%PDF justificante")
-    p = servicio.proponer(admin, "marcar_presentada", {"empresa": trimestre, "modelo": "303", "ejercicio": 2026,
+    p = servicio.proponer(admin, "marcar_presentada", {"empresa": trimestre, "modelo": "300", "ejercicio": 2026,
                                                        "periodo": "1T", "fecha": "2026-04-20", "justificante": str(just)})
     assert "Resultado: -358,00" in p.resumen[1]
     servicio.confirmar(admin, p.token)
@@ -132,18 +132,18 @@ def test_presentar_303_contabiliza_liquidacion_y_pago(tmp_path, conn, servicio, 
     assert saldos["4770000"] == 0 and saldos["4700000"] == 35800
     assert saldos["4720000"] == 0
     with pytest.raises(ErrorUsuario, match="ya está marcado"):
-        servicio.proponer(admin, "marcar_presentada", {"empresa": trimestre, "modelo": "303", "ejercicio": 2026,
+        servicio.proponer(admin, "marcar_presentada", {"empresa": trimestre, "modelo": "300", "ejercicio": 2026,
                                                        "periodo": "1T", "fecha": "2026-04-20"})
     d = servicio.consultar(admin, "declaraciones", {"empresa": trimestre})
-    assert [(f["modelo"], f["periodo"], f["resultado"], f["justificante"]) for f in d.filas] == [("303", "1T", -35800, "sí")]
+    assert [(f["modelo"], f["periodo"], f["resultado"], f["justificante"]) for f in d.filas] == [("300", "1T", -35800, "sí")]
 
 
-def test_presentar_111_con_pago_y_deshacer(conn, servicio, admin, trimestre):
+def test_presentar_110_con_pago_y_deshacer(conn, servicio, admin, trimestre):
     servicio.ejecutar_confirmado(admin, "contabilizar_facturas", {"empresa": trimestre})
     cuenta = servicio.ejecutar_confirmado(admin, "alta_cuenta_bancaria", {
         "empresa": trimestre, "iban": "ES9121000418450200051332", "nombre": "Banco"}).valor
     op = servicio.ejecutar_confirmado(admin, "marcar_presentada", {
-        "empresa": trimestre, "modelo": "111", "ejercicio": 2026, "periodo": "1T", "fecha": "2026-04-20",
+        "empresa": trimestre, "modelo": "110", "ejercicio": 2026, "periodo": "1T", "fecha": "2026-04-20",
         "cuenta_bancaria": cuenta})
     mayor = servicio.consultar(admin, "libro_mayor", {"empresa": trimestre, "ejercicio": 2026, "cuenta": "4751000"})
     assert mayor.filas[-1]["saldo"] == -15200  # queda solo la retención del alquiler (115)
@@ -156,5 +156,25 @@ def test_validacion_cruzada_detecta_asiento_manual(servicio, admin, trimestre):
     servicio.ejecutar_confirmado(admin, "registrar_asiento", {
         "empresa": trimestre, "fecha": "2026-02-01", "concepto": "Ajuste manual",
         "lineas": [{"subcuenta": "5720001", "debe": "10"}, {"subcuenta": "4770000", "haber": "10"}]})
-    t = servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "303", "ejercicio": 2026, "periodo": "1T"})
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": trimestre, "modelo": "300", "ejercicio": 2026, "periodo": "1T"})
     assert any("Validación cruzada" in a and "4770000" in a for a in t.avisos)
+
+
+def test_390_liquida_el_ultimo_trimestre(servicio, admin, emp):
+    fra(servicio, admin, emp, "emitida", "9", "2026-11-15", [l("1000", "21", "210")], "1210", "7050001")
+    fra(servicio, admin, emp, "emitida", "8", "2026-05-15", [l("5000", "21", "1050")], "6050", "7050001")
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": emp, "modelo": "390", "ejercicio": 2026, "periodo": "anual"})
+    assert valores(t)["Total cuota devengada"] == "210,00"  # solo el 4T
+    assert any("liquida el último periodo" in a and "4T" in a for a in t.avisos)
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": emp, "modelo": "300", "ejercicio": 2026, "periodo": "4T"})
+    assert any("se liquida en el modelo 390" in a for a in t.avisos)
+
+
+def test_390_de_gran_empresa_liquida_diciembre(servicio, admin, emp):
+    servicio.ejecutar_confirmado(admin, "guardar_perfil_fiscal", {
+        "empresa": emp, "ejercicio": 2026, "forma_juridica": "SL", "regimen_iva": "general", "gran_empresa": "sí",
+        "tiene_empleados": "no", "paga_profesionales": "sí", "tiene_alquileres": "sí", "sii": "no"})
+    fra(servicio, admin, emp, "emitida", "9", "2026-11-15", [l("1000", "21", "210")], "1210", "7050001")
+    fra(servicio, admin, emp, "emitida", "10", "2026-12-15", [l("100", "21", "21")], "121", "7050001")
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": emp, "modelo": "390", "ejercicio": 2026, "periodo": "anual"})
+    assert valores(t)["Total cuota devengada"] == "21,00"  # solo diciembre

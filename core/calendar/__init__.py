@@ -24,8 +24,8 @@ class Vencimiento:
     ejercicio: int
     periodicidad: str
     periodo: str
-    vence: date
-    estado: str              # presentada | pendiente | vencida
+    vence: date | None       # None: el periodo aplica pero la fecha oficial aún no está publicada
+    estado: str              # presentada | pendiente | vencida | sin_plazo
     fecha_presentacion: str | None
     fuente: str
     verificacion: str
@@ -54,7 +54,7 @@ def vencimientos(conn, motor, empresa_id: int, ejercicio: int, hoy: date) -> tup
     resultado = []
     for m in motor.modelos_aplicables(perfil):
         plazos = [p for p in paquete.plazos if p["modelo"] == m.codigo]
-        if not plazos:
+        if not plazos and not any(p["modelo"] == m.codigo for p in paquete.sin_plazo):
             continue
         if m.periodicidad is None:
             avisos.append(f"Modelo {m.codigo}: periodicidad pendiente de verificar; no se generan sus vencimientos")
@@ -67,7 +67,17 @@ def vencimientos(conn, motor, empresa_id: int, ejercicio: int, hoy: date) -> tup
             estado = "presentada" if fecha else ("vencida" if hoy > vence else "pendiente")
             resultado.append(Vencimiento(m.codigo, m.nombre, ejercicio, p["periodicidad"], p["periodo"], vence,
                                          estado, fecha, p["fuente"]["referencia"], p["fuente"]["verificacion"]))
-    resultado.sort(key=lambda v: (v.vence, v.modelo))
+        for p in paquete.sin_plazo:
+            if p["modelo"] != m.codigo or p["periodicidad"] != m.periodicidad:
+                continue
+            fecha = presentadas.get((m.codigo, p["periodo"]))
+            resultado.append(Vencimiento(m.codigo, m.nombre, ejercicio, p["periodicidad"], p["periodo"], None,
+                                         "presentada" if fecha else "sin_plazo", fecha,
+                                         "plazo oficial aún no publicado: actualizar los plazos del paquete", "por_verificar"))
+    resultado.sort(key=lambda v: (v.vence or date.max, v.modelo, v.periodo))
+    if any(v.estado == "sin_plazo" for v in resultado):
+        avisos.append("Algunas declaraciones aún no tienen plazo oficial publicado: cuando la Diputación lo publique, "
+                      "hay que actualizar los plazos del paquete normativo (docs/ACTUALIZACION_ANUAL.md)")
     return resultado, avisos
 
 
@@ -84,10 +94,18 @@ def avisos(conn, motor, empresa_id: int, hoy: date) -> list[tuple[Vencimiento, l
             p[0] for p in conn.execute("SELECT ejercicio FROM perfiles_fiscales WHERE empresa_id = ?", (empresa_id,))}):
         lista, _ = vencimientos(conn, motor, empresa_id, ejercicio, hoy)
         for v in lista:
-            if v.estado == "presentada" or (v.vence - hoy).days > dias:
+            if v.estado == "presentada":
+                continue
+            if v.vence is None:
+                # Sin fecha oficial: se avisa en cuanto termina el periodo, para no perder la declaración.
+                from core.tax import periodo_fechas
+
+                if hoy <= periodo_fechas(v.ejercicio, v.periodo)[1]:
+                    continue
+            elif (v.vence - hoy).days > dias:
                 continue
             resultado.append((v, faltan_datos(conn, empresa_id, v)))
-    resultado.sort(key=lambda x: (x[0].vence, x[0].modelo))
+    resultado.sort(key=lambda x: (x[0].vence or date.max, x[0].modelo))
     return resultado
 
 

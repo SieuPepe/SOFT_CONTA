@@ -13,7 +13,9 @@ from core.accounting import ErrorContable, empresa
 
 FORMAS_JURIDICAS = ("SA", "SL", "SAL", "SLL", "cooperativa", "otra")
 REGIMENES_IVA = ("general", "criterio_caja", "exento", "otro")
-CAMPOS_BOOLEANOS = ("tiene_empleados", "paga_profesionales", "tiene_alquileres", "sii")
+CAMPOS_BOOLEANOS = ("tiene_empleados", "paga_profesionales", "tiene_alquileres", "sii", "gran_empresa")
+# Campos que se pueden omitir (valor por defecto «no»): añadidos después de la primera versión.
+OPCIONALES = {"gran_empresa"}
 
 
 def validar_perfil(conn, empresa_id: int, ejercicio: int, datos: dict) -> dict:
@@ -28,6 +30,8 @@ def validar_perfil(conn, empresa_id: int, ejercicio: int, datos: dict) -> dict:
     }
     for campo in CAMPOS_BOOLEANOS:
         valor = datos.get(campo)
+        if valor is None and campo in OPCIONALES:
+            valor = False
         if not isinstance(valor, bool):
             raise ErrorContable(f"Falta indicar «{campo}» (sí/no)")
         limpio[campo] = valor
@@ -38,23 +42,18 @@ def validar_perfil(conn, empresa_id: int, ejercicio: int, datos: dict) -> dict:
 
 def guardar_perfil(conn, empresa_id: int, ejercicio: int, datos: dict) -> int:
     d = validar_perfil(conn, empresa_id, ejercicio, datos)
-    valores = (
-        d["forma_juridica"], d["regimen_iva"], int(d["tiene_empleados"]),
-        int(d["paga_profesionales"]), int(d["tiene_alquileres"]), int(d["sii"]),
-    )
+    campos = ("forma_juridica", "regimen_iva") + CAMPOS_BOOLEANOS
+    valores = tuple(int(d[c]) if isinstance(d[c], bool) else d[c] for c in campos)
     existente = conn.execute(
         "SELECT id FROM perfiles_fiscales WHERE empresa_id = ? AND ejercicio = ?", (empresa_id, ejercicio)
     ).fetchone()
     if existente:
-        conn.execute(
-            """UPDATE perfiles_fiscales SET forma_juridica = ?, regimen_iva = ?, tiene_empleados = ?,
-               paga_profesionales = ?, tiene_alquileres = ?, sii = ? WHERE id = ?""",
-            valores + (existente["id"],),
-        )
+        conn.execute(f"UPDATE perfiles_fiscales SET {', '.join(f'{c} = ?' for c in campos)} WHERE id = ?",
+                     valores + (existente["id"],))
         return int(existente["id"])
     cur = conn.execute(
-        """INSERT INTO perfiles_fiscales (forma_juridica, regimen_iva, tiene_empleados, paga_profesionales,
-           tiene_alquileres, sii, empresa_id, ejercicio) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        f"INSERT INTO perfiles_fiscales ({', '.join(campos)}, empresa_id, ejercicio) "
+        f"VALUES ({', '.join('?' for _ in campos)}, ?, ?)",
         valores + (empresa_id, ejercicio),
     )
     return int(cur.lastrowid)

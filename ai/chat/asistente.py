@@ -85,6 +85,22 @@ class ContextoChat:
         except Exception:  # noqa: BLE001
             return set()
 
+    def modelos_de(self, categoria: str, ejercicio: int) -> list[dict]:
+        """Modelos del paquete de ese ejercicio con esa categoría; si hay perfil fiscal, solo los que aplican."""
+        if self.empresa_id is None:
+            return []
+        territorio = self.servicio.conn.execute("SELECT territorio FROM empresas WHERE id = ?",
+                                                (self.empresa_id,)).fetchone()[0]
+        try:
+            paquete = self.servicio.motor.paquete(territorio, ejercicio)
+        except LookupError:
+            return []
+        modelos = [{"codigo": m.codigo, "nombre": m.nombre, "periodicidades": {p["valor"] for p in m.periodicidad}}
+                   for m in paquete.modelos if m.categoria == categoria and m.borrador]
+        aplicables = {f["codigo"] for f in self._consultar("modelos_aplicables", {"ejercicio": ejercicio})}
+        filtrados = [m for m in modelos if m["codigo"] in aplicables]
+        return filtrados or modelos  # si el perfil no lo incluye, el borrador lo advertirá
+
     def ultima_operacion(self) -> tuple[int, str] | None:
         fila = self.servicio.conn.execute(
             """SELECT id, accion FROM operaciones WHERE usuario_id = ? AND estado = 'aplicada' AND deshace_a IS NULL

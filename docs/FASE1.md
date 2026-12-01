@@ -14,9 +14,17 @@ Estado por módulo (SPEC §14, Fase 1):
 | M10 Cuadro de mando | Próximas declaraciones, tesorería y saldos, ingresos/gastos, IVA y retenciones del trimestre, facturas por revisar, cobros/pagos pendientes; cada cifra indica la consulta que la detalla |
 | M11 Asistente | Chat con **intérprete por reglas (sin IA)**: entiende en español las peticiones de SPEC §8.2 y otras (ingresos/gastos/resultado de un periodo, facturas de un proveedor, borradores, marcar presentado, conciliar, contabilizar, cargar ficheros, saldos, avisos, mayor, deshacer…). Pregunta cuando algo es ambiguo o falta; las cifras salen siempre de una consulta del catálogo con su origen; ningún cambio sin «sí» explícito; mismos permisos y mismo resultado que los menús. Se usa con `python -m app --usuario NOMBRE chat`. **Pendiente para el final**: intérprete con modelo de IA local (ver `docs/DECISIONES_PENDIENTES.md`) |
 
+## Normativa de Gipuzkoa (actualizado 2026-12-01)
+
+Modelos cotejados con las fichas oficiales y plazos cargados del calendario fiscal
+oficial: ver `docs/ACTUALIZACION_ANUAL.md` (incluye cómo actualizarlo cada año).
+En 2026 el IVA periódico es el **300**/**320** y el 4T se liquida en el **390**; desde 2027,
+el nuevo **303**. Retenciones: **110** (trimestral) o **111** (mensual, grandes empresas).
+El perfil fiscal incluye ahora «gran empresa» (volumen > 6.010.121,04 €).
+
 ## Lo que NO está verificado (importante)
 
-- **Números de casilla** de 303, 111 y 115: aparecen como «pendiente». El borrador
+- **Números de casilla** de los borradores (300/320/390, 110/111, 115): aparecen como «pendiente». El borrador
   indica la descripción de cada concepto; hay que cotejarlos con los modelos vigentes
   de la Hacienda Foral de Gipuzkoa antes de usarlos para presentar.
 - **Estructura de los modelos** (qué conceptos lleva cada uno) y **tipos de IVA**:
@@ -25,8 +33,7 @@ Estado por módulo (SPEC §14, Fase 1):
   hasta entonces el borrador lo avisa y toma 0.
 - **Fecha de imputación** de las facturas recibidas: se usa la de expedición. Confirmar
   el criterio foral (fecha de registro/recepción) antes del piloto.
-- **Periodicidad** del 303, 111 y 115 (mensual/trimestral): pendiente; el borrador
-  admite cualquier periodo.
+- **Plazos oficiales cargados pendientes de tu revisión** (`python -m admin.estado_paquetes`).
 
 ## Batería de verificación
 

@@ -23,7 +23,7 @@ from rules.common import borradores, condiciones
 
 CAMPOS_PERFIL = {
     "territorio", "ejercicio", "empresa_id", "forma_juridica", "regimen_iva",
-    "tiene_empleados", "paga_profesionales", "tiene_alquileres", "sii",
+    "tiene_empleados", "paga_profesionales", "tiene_alquileres", "sii", "gran_empresa",
 }
 ESTADOS_VERIFICACION = ("verificado", "por_verificar")
 
@@ -71,6 +71,7 @@ class Modelo:
     periodicidad: list[dict[str, Any]]
     fuente: Fuente
     borrador: dict[str, Any] | None = None
+    categoria: str | None = None   # p. ej. iva_periodico: permite al chat y a los informes ser independientes del código
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,7 @@ class Paquete:
     indice_normativo: tuple[dict[str, Any], ...]
     pendientes: tuple[dict[str, Any], ...]
     ruta: Path = field(compare=False)
+    sin_plazo: tuple[dict[str, Any], ...] = ()   # periodos que aplican y aún no tienen fecha oficial publicada
 
 
 def huella(ruta: Path) -> str:
@@ -166,12 +168,20 @@ def cargar(directorio: Path, verificador: VerificadorFirma | None = None) -> Paq
         for p in m.get("periodicidad", []):
             if "si" in p:
                 condiciones.validar(p["si"], CAMPOS_PERFIL)
+        for p in m.get("periodicidad", []):
+            if p.get("valor") not in PERIODOS:
+                raise PaqueteInvalido(f"{donde}: periodicidad no válida {p.get('valor')!r}")
         borrador = m.get("borrador")
         if borrador is not None:
             try:
                 borradores.validar(borrador)
             except borradores.BorradorInvalido as exc:
                 raise PaqueteInvalido(f"{donde}: {exc}") from exc
+            for p in borrador.get("liquida_periodo", []):
+                if "si" in p:
+                    condiciones.validar(p["si"], CAMPOS_PERFIL)
+                if p.get("valor") not in PERIODOS["mensual"] + PERIODOS["trimestral"]:
+                    raise PaqueteInvalido(f"{donde}: periodo de liquidación no válido {p.get('valor')!r}")
             _fuente(borrador.get("fuente"), f"{donde} (borrador)")
         modelos.append(
             Modelo(
@@ -181,6 +191,7 @@ def cargar(directorio: Path, verificador: VerificadorFirma | None = None) -> Paq
                 periodicidad=list(m.get("periodicidad", [])),
                 fuente=_fuente(m.get("fuente"), donde),
                 borrador=borrador,
+                categoria=m.get("categoria"),
             )
         )
     codigos = [m.codigo for m in modelos]
@@ -207,4 +218,5 @@ def cargar(directorio: Path, verificador: VerificadorFirma | None = None) -> Paq
         indice_normativo=tuple(datos.get("indice_normativo", [])),
         pendientes=tuple(datos.get("pendientes", [])),
         ruta=directorio,
+        sin_plazo=tuple(datos.get("plazos_sin_publicar", [])),
     )

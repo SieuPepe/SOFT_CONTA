@@ -1,0 +1,1228 @@
+{
+  "territorio": "gipuzkoa",
+  "ejercicio": 2027,
+  "version": "0.1.0-desarrollo",
+  "estado": "desarrollo",
+  "descripcion": "Paquete de Gipuzkoa 2027 (nuevo modelo 303 de IVA, OF 418/2026). Plazos según el calendario oficial a medida que se publique.",
+  "modelos": [
+    {
+      "codigo": "303",
+      "nombre": "IVA. Autoliquidación (trimestral o mensual)",
+      "categoria": "iva_periodico",
+      "aplica_si": {
+        "campo": "regimen_iva",
+        "en": [
+          "general",
+          "criterio_caja"
+        ]
+      },
+      "periodicidad": [
+        {
+          "si": {
+            "campo": "gran_empresa",
+            "es": true
+          },
+          "valor": "mensual"
+        },
+        {
+          "valor": "trimestral"
+        }
+      ],
+      "borrador": {
+        "lineas": [
+          {
+            "id": "devengado_4_base",
+            "descripcion": "Régimen general 4 %: base imponible",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 400,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_4_cuota",
+            "descripcion": "Régimen general 4 %: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 400,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_10_base",
+            "descripcion": "Régimen general 10 %: base imponible",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 1000,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_10_cuota",
+            "descripcion": "Régimen general 10 %: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 1000,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_21_base",
+            "descripcion": "Régimen general 21 %: base imponible",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 2100,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "devengado_21_cuota",
+            "descripcion": "Régimen general 21 %: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "tipo_iva": 2100,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "adq_intra_base",
+            "descripcion": "Adquisiciones intracomunitarias: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "adq_intra_cuota",
+            "descripcion": "Adquisiciones intracomunitarias: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "isp_base",
+            "descripcion": "Otras operaciones con inversión del sujeto pasivo: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "isp"
+                ],
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "isp_cuota",
+            "descripcion": "Otras operaciones con inversión del sujeto pasivo: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "isp"
+                ],
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "modificaciones_base",
+            "descripcion": "Modificación de bases y cuotas: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "rectificativa": true
+              }
+            }
+          },
+          {
+            "id": "modificaciones_cuota",
+            "descripcion": "Modificación de bases y cuotas: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "sujeta"
+                ],
+                "rectificativa": true
+              }
+            }
+          },
+          {
+            "id": "total_devengado",
+            "descripcion": "Total cuota devengada",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "devengado_4_cuota",
+                "devengado_10_cuota",
+                "devengado_21_cuota",
+                "adq_intra_cuota",
+                "isp_cuota",
+                "modificaciones_cuota"
+              ],
+              "restar": []
+            }
+          },
+          {
+            "id": "interiores_corrientes_base",
+            "descripcion": "Cuotas soportadas en operaciones interiores corrientes: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp"
+                ],
+                "deducible": true,
+                "inversion": false,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "interiores_corrientes_cuota",
+            "descripcion": "Cuotas soportadas en operaciones interiores corrientes: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp"
+                ],
+                "deducible": true,
+                "inversion": false,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "interiores_inversion_base",
+            "descripcion": "Cuotas soportadas en operaciones interiores con bienes de inversión: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp"
+                ],
+                "deducible": true,
+                "inversion": true,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "interiores_inversion_cuota",
+            "descripcion": "Cuotas soportadas en operaciones interiores con bienes de inversión: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp"
+                ],
+                "deducible": true,
+                "inversion": true,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "intra_corrientes_base",
+            "descripcion": "Adquisiciones intracomunitarias de bienes corrientes: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "inversion": false,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "intra_corrientes_cuota",
+            "descripcion": "Adquisiciones intracomunitarias de bienes corrientes: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "inversion": false,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "intra_inversion_base",
+            "descripcion": "Adquisiciones intracomunitarias de bienes de inversión: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "inversion": true,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "intra_inversion_cuota",
+            "descripcion": "Adquisiciones intracomunitarias de bienes de inversión: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "inversion": true,
+                "rectificativa": false
+              }
+            }
+          },
+          {
+            "id": "rectificacion_deducciones_base",
+            "descripcion": "Rectificación de deducciones: base",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp",
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "rectificativa": true
+              }
+            }
+          },
+          {
+            "id": "rectificacion_deducciones_cuota",
+            "descripcion": "Rectificación de deducciones: cuota",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "cuota",
+              "filtro": {
+                "libro": "recibida",
+                "clave": [
+                  "sujeta",
+                  "isp",
+                  "intracomunitaria"
+                ],
+                "deducible": true,
+                "rectificativa": true
+              }
+            }
+          },
+          {
+            "id": "total_deducir",
+            "descripcion": "Total a deducir",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "interiores_corrientes_cuota",
+                "interiores_inversion_cuota",
+                "intra_corrientes_cuota",
+                "intra_inversion_cuota",
+                "rectificacion_deducciones_cuota"
+              ],
+              "restar": []
+            }
+          },
+          {
+            "id": "resultado",
+            "descripcion": "Resultado (devengado − a deducir)",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "total_devengado"
+              ],
+              "restar": [
+                "total_deducir"
+              ]
+            }
+          },
+          {
+            "id": "info_entregas_intra",
+            "descripcion": "Información: entregas intracomunitarias exentas",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "intracomunitaria"
+                ]
+              }
+            }
+          },
+          {
+            "id": "info_exentas",
+            "descripcion": "Información: otras operaciones exentas",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "exenta"
+                ]
+              }
+            }
+          },
+          {
+            "id": "info_no_sujetas_isp",
+            "descripcion": "Información: operaciones no sujetas o con inversión del sujeto pasivo",
+            "casilla": null,
+            "suma": {
+              "origen": "iva",
+              "campo": "base",
+              "filtro": {
+                "libro": "emitida",
+                "clave": [
+                  "no_sujeta",
+                  "isp"
+                ]
+              }
+            }
+          }
+        ],
+        "fuente": {
+          "referencia": "Estructura general de la autoliquidación (conceptos)",
+          "verificacion": "por_verificar",
+          "nota": "Números de casilla pendientes de cotejar con el impreso oficial del modelo 303."
+        },
+        "contabilizacion": "iva"
+      },
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 303 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/303), leída el 2026-12-01; Orden Foral 418/2026, de 24 de noviembre",
+        "verificacion": "verificado",
+        "nota": "Desde el periodo de enero o el primer trimestre de 2027 sustituye a 300, 310, 320, 330… El 4T y diciembre: 31 primeros días de enero. Mensual también para otros supuestos del art. 71.3 RIVA (p. ej. registro de devoluciones mensuales): revisar."
+      }
+    },
+    {
+      "codigo": "390",
+      "nombre": "IVA. Declaración resumen anual",
+      "categoria": "iva_anual",
+      "aplica_si": {
+        "campo": "regimen_iva",
+        "en": [
+          "general",
+          "criterio_caja"
+        ]
+      },
+      "periodicidad": [
+        {
+          "valor": "anual"
+        }
+      ],
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 390 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/390), leída el 2026-12-01",
+        "verificacion": "por_verificar",
+        "nota": "Con el 303 de 2027 el 4T se liquida en el 303: verificar el contenido y el plazo del 390 de 2027 cuando se publique."
+      }
+    },
+    {
+      "codigo": "110",
+      "nombre": "Retenciones e ingresos a cuenta: trabajo, actividades económicas y premios (trimestral)",
+      "categoria": "retenciones_trabajo_actividades",
+      "aplica_si": {
+        "todas": [
+          {
+            "alguna": [
+              {
+                "campo": "tiene_empleados",
+                "es": true
+              },
+              {
+                "campo": "paga_profesionales",
+                "es": true
+              }
+            ]
+          },
+          {
+            "campo": "gran_empresa",
+            "es": false
+          }
+        ]
+      },
+      "periodicidad": [
+        {
+          "valor": "trimestral"
+        }
+      ],
+      "borrador": {
+        "lineas": [
+          {
+            "id": "trabajo_retenciones",
+            "descripcion": "Rendimientos del trabajo: retenciones (módulo de nóminas, Fase 2)",
+            "casilla": null,
+            "suma": {
+              "origen": "nominas",
+              "campo": "cuota",
+              "filtro": {}
+            }
+          },
+          {
+            "id": "actividades_perceptores",
+            "descripcion": "Rendimientos de actividades económicas: número de perceptores",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "perceptores",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "actividades_base",
+            "descripcion": "Rendimientos de actividades económicas: importe de las percepciones",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "base",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "actividades_retenciones",
+            "descripcion": "Rendimientos de actividades económicas: retenciones e ingresos a cuenta",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "cuota",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "resultado",
+            "descripcion": "Total a ingresar",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "trabajo_retenciones",
+                "actividades_retenciones"
+              ],
+              "restar": []
+            }
+          }
+        ],
+        "fuente": {
+          "referencia": "Estructura general de la autoliquidación (conceptos)",
+          "verificacion": "por_verificar",
+          "nota": "Números de casilla pendientes de cotejar con el impreso oficial del modelo 110."
+        },
+        "contabilizacion": "retenciones"
+      },
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 110 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/110), leída el 2026-12-01; Orden Foral 631/2014, de 1 de diciembre",
+        "verificacion": "verificado",
+        "nota": "No lo presentan quienes superan 6.010.121,04 € de volumen de operaciones (presentan el 111). 4T: hasta el 31 de enero."
+      }
+    },
+    {
+      "codigo": "111",
+      "nombre": "Retenciones e ingresos a cuenta: trabajo, actividades económicas y premios (mensual, grandes empresas)",
+      "categoria": "retenciones_trabajo_actividades",
+      "aplica_si": {
+        "todas": [
+          {
+            "alguna": [
+              {
+                "campo": "tiene_empleados",
+                "es": true
+              },
+              {
+                "campo": "paga_profesionales",
+                "es": true
+              }
+            ]
+          },
+          {
+            "campo": "gran_empresa",
+            "es": true
+          }
+        ]
+      },
+      "periodicidad": [
+        {
+          "valor": "mensual"
+        }
+      ],
+      "borrador": {
+        "lineas": [
+          {
+            "id": "trabajo_retenciones",
+            "descripcion": "Rendimientos del trabajo: retenciones (módulo de nóminas, Fase 2)",
+            "casilla": null,
+            "suma": {
+              "origen": "nominas",
+              "campo": "cuota",
+              "filtro": {}
+            }
+          },
+          {
+            "id": "actividades_perceptores",
+            "descripcion": "Rendimientos de actividades económicas: número de perceptores",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "perceptores",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "actividades_base",
+            "descripcion": "Rendimientos de actividades económicas: importe de las percepciones",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "base",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "actividades_retenciones",
+            "descripcion": "Rendimientos de actividades económicas: retenciones e ingresos a cuenta",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "cuota",
+              "filtro": {
+                "clave": [
+                  "actividades_economicas"
+                ]
+              }
+            }
+          },
+          {
+            "id": "resultado",
+            "descripcion": "Total a ingresar",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "trabajo_retenciones",
+                "actividades_retenciones"
+              ],
+              "restar": []
+            }
+          }
+        ],
+        "fuente": {
+          "referencia": "Estructura general de la autoliquidación (conceptos)",
+          "verificacion": "por_verificar",
+          "nota": "Números de casilla pendientes de cotejar con el impreso oficial del modelo 111."
+        },
+        "contabilizacion": "retenciones"
+      },
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 111 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/111), leída el 2026-12-01; Orden Foral 631/2014, de 1 de diciembre",
+        "verificacion": "verificado",
+        "nota": "Volumen de operaciones del año anterior > 6.010.121,04 €. Julio: hasta el 25 de septiembre; diciembre: hasta el 31 de enero."
+      }
+    },
+    {
+      "codigo": "115",
+      "nombre": "Retenciones e ingresos a cuenta: arrendamiento de inmuebles urbanos",
+      "categoria": "retenciones_arrendamientos",
+      "aplica_si": {
+        "campo": "tiene_alquileres",
+        "es": true
+      },
+      "periodicidad": [
+        {
+          "si": {
+            "campo": "gran_empresa",
+            "es": true
+          },
+          "valor": "mensual"
+        },
+        {
+          "valor": "trimestral"
+        }
+      ],
+      "borrador": {
+        "lineas": [
+          {
+            "id": "arrendamientos_perceptores",
+            "descripcion": "Arrendamientos de inmuebles urbanos: número de perceptores",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "perceptores",
+              "filtro": {
+                "clave": [
+                  "arrendamiento"
+                ]
+              }
+            }
+          },
+          {
+            "id": "arrendamientos_base",
+            "descripcion": "Arrendamientos de inmuebles urbanos: importe de las percepciones",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "base",
+              "filtro": {
+                "clave": [
+                  "arrendamiento"
+                ]
+              }
+            }
+          },
+          {
+            "id": "arrendamientos_retenciones",
+            "descripcion": "Arrendamientos de inmuebles urbanos: retenciones e ingresos a cuenta",
+            "casilla": null,
+            "suma": {
+              "origen": "retenciones",
+              "campo": "cuota",
+              "filtro": {
+                "clave": [
+                  "arrendamiento"
+                ]
+              }
+            }
+          },
+          {
+            "id": "resultado",
+            "descripcion": "Total a ingresar",
+            "casilla": null,
+            "formula": {
+              "sumar": [
+                "arrendamientos_retenciones"
+              ],
+              "restar": []
+            }
+          }
+        ],
+        "fuente": {
+          "referencia": "Estructura general de la autoliquidación (conceptos)",
+          "verificacion": "por_verificar",
+          "nota": "Números de casilla pendientes de cotejar con el impreso oficial del modelo 115."
+        },
+        "contabilizacion": "retenciones"
+      },
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 115 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/115), leída el 2026-12-01; Orden Foral 662/2014, de 11 de diciembre",
+        "verificacion": "verificado",
+        "nota": "Trimestral; mensual si el volumen de operaciones supera 6.010.121,04 €."
+      }
+    },
+    {
+      "codigo": "190",
+      "nombre": "Resumen anual de retenciones: trabajo, actividades económicas y premios",
+      "categoria": "resumen_retenciones_trabajo",
+      "aplica_si": {
+        "alguna": [
+          {
+            "campo": "tiene_empleados",
+            "es": true
+          },
+          {
+            "campo": "paga_profesionales",
+            "es": true
+          }
+        ]
+      },
+      "periodicidad": [
+        {
+          "valor": "anual"
+        }
+      ],
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 190 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/190), leída el 2026-12-01; Orden Foral 586/2023, de 27 de diciembre (modificada por OF 5/2026 y OF 420/2026)",
+        "verificacion": "verificado",
+        "nota": "Del 1 al 31 de enero del año siguiente."
+      }
+    },
+    {
+      "codigo": "180",
+      "nombre": "Resumen anual de retenciones: arrendamiento de inmuebles urbanos",
+      "categoria": "resumen_retenciones_arrendamientos",
+      "aplica_si": {
+        "campo": "tiene_alquileres",
+        "es": true
+      },
+      "periodicidad": [
+        {
+          "valor": "anual"
+        }
+      ],
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 180 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/180), leída el 2026-12-01; Orden Foral 677/2014, de 23 de diciembre (modificada por OF 528/2020)",
+        "verificacion": "verificado",
+        "nota": "Del 1 al 31 de enero del año siguiente."
+      }
+    },
+    {
+      "codigo": "200",
+      "nombre": "Impuesto sobre Sociedades: declaración anual",
+      "categoria": "impuesto_sociedades",
+      "aplica_si": {
+        "campo": "forma_juridica",
+        "en": [
+          "SA",
+          "SL",
+          "SAL",
+          "SLL",
+          "cooperativa",
+          "otra"
+        ]
+      },
+      "periodicidad": [
+        {
+          "valor": "anual"
+        }
+      ],
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 200 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/200), leída el 2026-12-01; Orden Foral 259/2026",
+        "verificacion": "verificado",
+        "nota": "25 días naturales siguientes a los seis meses posteriores al fin del periodo impositivo. Verificar 220/20G/22G según entidad."
+      }
+    }
+  ],
+  "plazos": [],
+  "tablas": {
+    "iva": {
+      "tipos_impositivos": [
+        400,
+        1000,
+        2100
+      ],
+      "unidad": "centésimas de punto porcentual (2100 = 21 %)",
+      "fuente": {
+        "referencia": "Decreto Foral 102/1992 (IVA en Gipuzkoa), que sigue la Ley 37/1992, arts. 90 y 91",
+        "verificacion": "por_verificar",
+        "nota": "Tipos general, reducido y superreducido. Verificar para 2027."
+      }
+    }
+  },
+  "indice_normativo": [],
+  "pendientes": [
+    {
+      "tema": "Pagos fraccionados del Impuesto sobre Sociedades (202)",
+      "motivo": "Según la ficha oficial del modelo 202, solo lo presentan las entidades que tributan conjuntamente al Estado y a la Diputación (normativa estatal). Las que solo tributan en Gipuzkoa no lo presentan. Confirmar con el usuario si alguna empresa tributa conjuntamente."
+    },
+    {
+      "tema": "Modelo 347 y 349",
+      "motivo": "SPEC §10 indica exención con TicketBAI; la ficha oficial del 347 no lo menciona (plazo: febrero). Pendiente de confirmar antes de incluirlo."
+    },
+    {
+      "tema": "Modelos 220, 20G y 22G; 193, 123, 232, censales, 720 y 721",
+      "motivo": "Dependen de datos del perfil aún no recogidos."
+    },
+    {
+      "tema": "Números de casilla de los borradores",
+      "motivo": "Pendientes de cotejar con los impresos oficiales."
+    }
+  ],
+  "plazos_sin_publicar": [
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "01"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "02"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "03"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "04"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "05"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "06"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "07"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "08"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "09"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "10"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "11"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "mensual",
+      "periodo": "12"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "trimestral",
+      "periodo": "1T"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "trimestral",
+      "periodo": "2T"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "trimestral",
+      "periodo": "3T"
+    },
+    {
+      "modelo": "303",
+      "periodicidad": "trimestral",
+      "periodo": "4T"
+    },
+    {
+      "modelo": "390",
+      "periodicidad": "anual",
+      "periodo": "anual"
+    },
+    {
+      "modelo": "110",
+      "periodicidad": "trimestral",
+      "periodo": "1T"
+    },
+    {
+      "modelo": "110",
+      "periodicidad": "trimestral",
+      "periodo": "2T"
+    },
+    {
+      "modelo": "110",
+      "periodicidad": "trimestral",
+      "periodo": "3T"
+    },
+    {
+      "modelo": "110",
+      "periodicidad": "trimestral",
+      "periodo": "4T"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "01"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "02"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "03"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "04"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "05"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "06"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "07"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "08"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "09"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "10"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "11"
+    },
+    {
+      "modelo": "111",
+      "periodicidad": "mensual",
+      "periodo": "12"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "01"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "02"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "03"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "04"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "05"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "06"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "07"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "08"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "09"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "10"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "11"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "mensual",
+      "periodo": "12"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "trimestral",
+      "periodo": "1T"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "trimestral",
+      "periodo": "2T"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "trimestral",
+      "periodo": "3T"
+    },
+    {
+      "modelo": "115",
+      "periodicidad": "trimestral",
+      "periodo": "4T"
+    },
+    {
+      "modelo": "190",
+      "periodicidad": "anual",
+      "periodo": "anual"
+    },
+    {
+      "modelo": "180",
+      "periodicidad": "anual",
+      "periodo": "anual"
+    },
+    {
+      "modelo": "200",
+      "periodicidad": "anual",
+      "periodo": "anual"
+    }
+  ],
+  "plazos_actualizados": {
+    "fecha": "2026-12-01",
+    "revisado_por": "PENDIENTE de revisión humana",
+    "ficheros": [
+      "calendario_oficial_2027.ics",
+      "calendario_oficial_2028.ics"
+    ]
+  }
+}

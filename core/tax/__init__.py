@@ -130,10 +130,33 @@ def preparar_borrador(conn, motor, empresa_id: int, modelo: str, ejercicio: int,
         raise ErrorModelo(f"El modelo {modelo} no está en el paquete normativo {emp['territorio']}/{ejercicio}")
     if not definicion.borrador:
         raise ErrorModelo(f"El borrador del modelo {modelo} aún no está disponible")
-    lineas, no_disponibles = borradores.calcular(definicion.borrador, _datos(conn, empresa_id, desde, hasta))
-
     avisos: list[str] = []
     perfil = perfil_mod.perfil(conn, empresa_id, ejercicio)
+
+    # Declaraciones anuales que liquidan el último periodo (p. ej. el 390 de Gipuzkoa en 2026).
+    liquida = definicion.borrador.get("liquida_periodo")
+    if liquida and periodo_normalizado(periodo) == "anual":
+        codigo = _resolver(liquida, perfil)
+        if codigo is None:
+            codigo = next(p["valor"] for p in reversed(liquida) if "si" not in p)
+            avisos.append(f"Sin perfil fiscal se supone que el último periodo es {codigo}; complétalo para confirmarlo")
+        desde, hasta = periodo_fechas(ejercicio, codigo)
+        avisos.append(f"Este modelo liquida el último periodo del año ({codigo}): el borrador calcula esa liquidación. "
+                      "El resumen anual de todo el año aún no está disponible")
+    else:
+        # ¿Se pide un periodo que no corresponde a este modelo?
+        posibles = {p["valor"] for p in definicion.periodicidad}
+        tipo = _periodicidad_de(periodo)
+        if posibles and tipo not in posibles:
+            avisos.append(f"El modelo {modelo} se presenta con periodicidad {' o '.join(sorted(posibles))}, "
+                          f"no {tipo}")
+        for otro in paquete.modelos:
+            if otro.borrador and any(p.get("valor") == periodo_normalizado(periodo)
+                                     for p in otro.borrador.get("liquida_periodo", [])) and otro.codigo != modelo:
+                avisos.append(f"El periodo {periodo_normalizado(periodo)} no se declara con el modelo {modelo}: "
+                              f"se liquida en el modelo {otro.codigo}")
+    lineas, no_disponibles = borradores.calcular(definicion.borrador, _datos(conn, empresa_id, desde, hasta))
+
     if perfil is None:
         avisos.append(f"No hay perfil fiscal {ejercicio}: no se puede comprobar si el modelo {modelo} te corresponde")
     elif modelo not in {m.codigo for m in motor.modelos_aplicables(perfil)}:
@@ -178,6 +201,25 @@ def preparar_borrador(conn, motor, empresa_id: int, modelo: str, ejercicio: int,
     return Borrador(empresa_id, modelo, definicion.nombre, ejercicio, periodo_normalizado(periodo), desde, hasta,
                     tuple(lineas), tuple(avisos), f"{paquete.territorio}/{paquete.ejercicio} v{paquete.version}",
                     definicion.borrador.get("contabilizacion"), sin_cont)
+
+
+def _periodicidad_de(periodo: str) -> str:
+    p = periodo_normalizado(periodo)
+    return "anual" if p == "anual" else ("trimestral" if p.endswith("T") else "mensual")
+
+
+def _resolver(opciones: list[dict], perfil: dict | None) -> str | None:
+    """Primera opción cuya condición cumple el perfil (las condicionales necesitan perfil)."""
+    from rules.common import condiciones
+
+    for o in opciones:
+        if "si" not in o:
+            return o["valor"]
+        if perfil is None:
+            return None
+        if condiciones.evaluar(o["si"], perfil):
+            return o["valor"]
+    return None
 
 
 def periodo_normalizado(periodo: str) -> str:

@@ -112,3 +112,34 @@ def test_R005_chat_no_pierde_el_filtro_de_proveedor(servicio, admin, empresa):
                        ("enséñame las facturas de Talleres 2000", "B95758389")):
         r = chat.responder(frase)
         assert r.parametros.get("tercero") == nif and len(r.tabla.filas) == 1, frase
+
+
+def test_R006_modelo_sin_ningun_plazo_publicado_aparece_en_el_calendario(servicio, admin, empresa):
+    """2026-12-01, revisión manual tras cargar el calendario oficial de Gipuzkoa.
+
+    Los modelos sin NINGÚN plazo publicado todavía (390, 190, 180 y 200 de 2026,
+    que vencen en 2027) desaparecían del calendario y de los avisos.
+    """
+    servicio.ejecutar_confirmado(admin, "guardar_perfil_fiscal", {
+        "empresa": empresa, "ejercicio": 2026, "forma_juridica": "SL", "regimen_iva": "general",
+        "tiene_empleados": "sí", "paga_profesionales": "no", "tiene_alquileres": "no", "sii": "no"})
+    paquete = servicio.motor.paquete("gipuzkoa", 2026)
+    if not any(p["modelo"] == "390" for p in paquete.sin_plazo):
+        return  # ya publicado y cargado: el caso ya no se puede reproducir con el paquete real
+    t = servicio.consultar(admin, "calendario_fiscal", {"empresa": empresa, "ejercicio": 2026, "hoy": "2027-01-05"})
+    assert ("390", "anual", "sin plazo publicado") in {(f["modelo"], f["periodo"], f["estado"]) for f in t.filas}
+    avisos = servicio.consultar(admin, "avisos", {"empresa": empresa, "hoy": "2027-01-05"})
+    assert any(f["modelo"] == "390" for f in avisos.filas)
+
+
+def test_R007_calendario_oficial_cortado_en_200_eventos():
+    """2026-12-01, carga del calendario oficial de Gipuzkoa.
+
+    La web devuelve como máximo 200 eventos por búsqueda: pidiendo el año entero
+    se perdían los plazos de diciembre. Se descarga mes a mes y se avisa si un
+    fichero llega al tope.
+    """
+    from admin import calendario
+
+    assert all((h.year * 12 + h.month) - (d.year * 12 + d.month) == 1 for d, h in calendario.rango_descarga(2026))
+    assert calendario.TOPE_EVENTOS == 200
