@@ -54,6 +54,10 @@ class LineaIVA:
     tipo_iva: int = 0
     cuota: int = 0
     deducible: bool = True
+    naturaleza: str | None = None   # bienes | servicios (obligatoria en operaciones intracomunitarias, modelo 349)
+
+
+NATURALEZAS = ("bienes", "servicios")
 
 
 @dataclass(frozen=True)
@@ -178,6 +182,8 @@ def validar_factura(conn, motor, empresa_id: int, d: DatosFactura) -> FacturaVal
             raise ErrorFactura("Importes negativos: solo se admiten en facturas rectificativas")
         if l.tipo_iva < 0:
             raise ErrorFactura("El tipo de IVA no puede ser negativo")
+        if l.naturaleza is not None and l.naturaleza not in NATURALEZAS:
+            raise ErrorFactura(f"Naturaleza no válida: {l.naturaleza}. Opciones: bienes, servicios")
     for r in d.retenciones:
         if r.clave not in CLAVES_RETENCION:
             raise ErrorFactura(f"Clave de retención no válida: {r.clave}. Opciones: {', '.join(CLAVES_RETENCION)}")
@@ -195,6 +201,14 @@ def validar_factura(conn, motor, empresa_id: int, d: DatosFactura) -> FacturaVal
     if d.pais == "ES" and not nif_mod.validar(nif):
         motivos.append(f"NIF {nif} no válido")
 
+    if any(l.clave == "intracomunitaria" for l in d.lineas):
+        from rules.common.ue import ESTADOS_MIEMBROS
+
+        if d.pais == "ES" or d.pais not in ESTADOS_MIEMBROS:
+            motivos.append(f"Operación intracomunitaria con un tercero de {d.pais}: debe ser de otro Estado de la UE "
+                           "con NIF-IVA (modelo 349)")
+        if any(l.clave == "intracomunitaria" and l.naturaleza is None for l in d.lineas):
+            motivos.append("Operación intracomunitaria: indica si son bienes o servicios (modelo 349)")
     tipos, aviso = _tipos_admitidos(motor, emp["territorio"], d.fecha_expedicion.year)
     if aviso:
         motivos.append(aviso)
@@ -284,9 +298,9 @@ def registrar(conn, empresa_id: int, fv: FacturaValidada) -> int:
     factura_id = int(cur.lastrowid)
     for orden, l in enumerate(d.lineas, start=1):
         conn.execute(
-            """INSERT INTO lineas_iva (factura_id, orden, clave, base, tipo_iva, cuota, deducible)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (factura_id, orden, l.clave, l.base, l.tipo_iva, l.cuota, int(l.deducible)),
+            """INSERT INTO lineas_iva (factura_id, orden, clave, base, tipo_iva, cuota, deducible, naturaleza)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (factura_id, orden, l.clave, l.base, l.tipo_iva, l.cuota, int(l.deducible), l.naturaleza),
         )
     for r in d.retenciones:
         conn.execute(
@@ -503,6 +517,7 @@ def leer_csv(texto: str, tipo: str, origen: str) -> list[DatosFactura]:
                     tipo_iva=porcentaje_a_centesimas(f["tipo_iva"] or "0"),
                     cuota=a_centimos(f["cuota"] or "0"),
                     deducible=(f.get("deducible") or "si").lower() not in ("no", "n", "0"),
+                    naturaleza=(f.get("naturaleza") or "").lower() or None,
                 ))
             retenciones = []
             if p.get("ret_clave"):

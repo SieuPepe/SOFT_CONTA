@@ -58,8 +58,8 @@ def l(base, tipo, cuota, clave="sujeta"):
 @pytest.fixture
 def trimestre(servicio, admin, emp):
     fra(servicio, admin, emp, "emitida", "1", "2026-01-15", [l("1000", "21", "210"), l("200", "10", "20")], "1430", "7050001")
-    fra(servicio, admin, emp, "emitida", "2", "2026-02-15", [l("500", "0", "0", "intracomunitaria")], "500", "7050001",
-        nif="B95758389", pais="ES")
+    fra(servicio, admin, emp, "emitida", "2", "2026-02-15", [{**l("500", "0", "0", "intracomunitaria"), "naturaleza": "bienes"}],
+        "500", "7050001", nif="FR40303265045", pais="FR")
     fra(servicio, admin, emp, "emitida", "R1", "2026-03-01", [l("-100", "21", "-21")], "-121", "7050001", rectificativa=True)
     fra(servicio, admin, emp, "recibida", "C1", "2026-01-20", [l("400", "21", "84")], "484", "6000001")
     fra(servicio, admin, emp, "recibida", "C2", "2026-02-20", [l("1000", "21", "210")], "1210", "2170001", nif="B95758389")
@@ -188,3 +188,50 @@ def test_390_liquidaria_diciembre_segun_perfil():
     assert _resolver(opciones, {"gran_empresa": True}) == "12"
     assert _resolver(opciones, {"gran_empresa": False}) == "4T"
     assert _resolver(opciones, None) is None
+
+
+def _intra(servicio, admin, emp, tipo, numero, fecha, base, naturaleza, nif="40303265045", pais="FR", rect=False):
+    servicio.ejecutar_confirmado(admin, "registrar_factura", {
+        "empresa": emp, "tipo": tipo, "nif": nif, "pais": pais, "nombre": f"Operador {nif}", "numero": numero,
+        "serie": "A" if tipo == "emitida" else "", "fecha": fecha, "total": base if tipo == "emitida" else base,
+        "rectificativa": rect, "contrapartida": "7050001" if tipo == "emitida" else "6000001",
+        "lineas_iva": [{"clave": "intracomunitaria", "base": base, "tipo_iva": "0" if tipo == "emitida" else "21",
+                        "cuota": "0" if tipo == "emitida" else f"{int(base.replace(',', '')) * 21 // 100}",
+                        "naturaleza": naturaleza}]})
+
+
+def test_borrador_349_relacion_de_operadores(servicio, admin, emp):
+    _intra(servicio, admin, emp, "emitida", "1", "2026-01-10", "1000", "bienes")
+    _intra(servicio, admin, emp, "emitida", "2", "2026-02-10", "500", "bienes")
+    _intra(servicio, admin, emp, "emitida", "3", "2026-02-11", "300", "servicios")
+    _intra(servicio, admin, emp, "recibida", "C1", "2026-03-01", "200", "bienes", nif="123456789", pais="DE")
+    _intra(servicio, admin, emp, "recibida", "C2", "2026-03-02", "100", "servicios", nif="EL094259216", pais="GR")
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": emp, "modelo": "349", "ejercicio": 2026, "periodo": "1T"})
+    por = {f["clave_linea"]: f["valor"] for f in t.filas}
+    assert por["E:FR40303265045"] == "1.500,00" and por["S:FR40303265045"] == "300,00"
+    assert por["A:DE123456789"] == "200,00" and por["I:EL094259216"] == "100,00"
+    assert por["total_E"] == "1.500,00" and por["resultado"] == "2.100,00"
+    assert any("POR VERIFICAR" in a for a in t.avisos)
+
+
+def test_349_avisa_si_corresponde_mensual(servicio, admin, emp):
+    servicio.ejecutar_confirmado(admin, "guardar_perfil_fiscal", {
+        "empresa": emp, "ejercicio": 2026, "forma_juridica": "SL", "regimen_iva": "general",
+        "tiene_empleados": "no", "paga_profesionales": "no", "tiene_alquileres": "no", "sii": "no",
+        "operaciones_intracomunitarias": "sí"})
+    _intra(servicio, admin, emp, "emitida", "1", "2026-04-10", "60000", "bienes")
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": emp, "modelo": "349", "ejercicio": 2026, "periodo": "2T"})
+    assert any("MENSUALMENTE" in a and "2T/2026" in a for a in t.avisos)
+    # el aviso sigue en los trimestres siguientes (cuenta el trimestre y los 4 anteriores)
+    t = servicio.consultar(admin, "borrador_modelo", {"empresa": emp, "modelo": "349", "ejercicio": 2026, "periodo": "4T"})
+    assert any("MENSUALMENTE" in a for a in t.avisos)
+
+
+def test_chat_349_por_concepto(servicio, admin, emp):
+    from datetime import date
+
+    from ai.chat.asistente import Asistente
+
+    chat = Asistente(servicio, admin, hoy=date(2026, 10, 15))
+    r = chat.responder("prepara la declaración de operaciones intracomunitarias del 3T")
+    assert r.accion == "borrador_modelo" and r.parametros["modelo"] == "349" and r.parametros["periodo"] == "3T"

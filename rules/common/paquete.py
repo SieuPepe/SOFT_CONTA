@@ -24,6 +24,7 @@ from rules.common import borradores, condiciones
 CAMPOS_PERFIL = {
     "territorio", "ejercicio", "empresa_id", "forma_juridica", "regimen_iva",
     "tiene_empleados", "paga_profesionales", "tiene_alquileres", "sii", "gran_empresa",
+    "operaciones_intracomunitarias", "intracomunitarias_mensual",
 }
 ESTADOS_VERIFICACION = ("verificado", "por_verificar")
 

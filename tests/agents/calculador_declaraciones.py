@@ -102,9 +102,40 @@ def modelo_iva_anual(facturas, anio, periodo):
     return modelo_iva(facturas, anio, "4T")
 
 
+CLAVES_349 = {("emitida", "bienes"): "E", ("recibida", "bienes"): "A", ("emitida", "servicios"): "S",
+              ("recibida", "servicios"): "I"}
+
+
+def modelo_349(facturas, anio, periodo):
+    """Relación de operadores: suma de bases por (clave, NIF-IVA); rectificativas aparte."""
+    v: dict[str, int] = {}
+    totales = {c: 0 for c in CLAVES_349.values()}
+    for f in facturas:
+        if f.esperado != "contabilizar" or not _en_periodo(f, anio, periodo):
+            continue
+        pais = f.parametros.get("pais", "ES")
+        nif = f.parametros["nif"]
+        prefijo = "EL" if pais == "GR" else pais  # Grecia usa EL en el NIF-IVA (VIES)
+        nif_iva = nif if nif.startswith(prefijo) else prefijo + nif
+        for clave, tipo, base, cuota, deducible in f.lineas:
+            if clave != "intracomunitaria":
+                continue
+            naturaleza = f.naturaleza
+            letra = CLAVES_349[(f.tipo, naturaleza)]
+            ident = f"{'R:' if f.rectificativa else ''}{letra}:{nif_iva}"
+            v[ident] = v.get(ident, 0) + base
+            if not f.rectificativa:
+                totales[letra] += base
+    for letra, total in totales.items():
+        v[f"total_{letra}"] = total
+    v["resultado"] = sum(totales.values())
+    return v
+
+
 # Por concepto (categoría del paquete), no por código: el código cambia con el territorio y el año.
 CALCULADORES = {"iva_periodico": modelo_iva, "iva_anual": modelo_iva_anual,
-                "retenciones_trabajo_actividades": modelo_111, "retenciones_arrendamientos": modelo_115}
+                "retenciones_trabajo_actividades": modelo_111, "retenciones_arrendamientos": modelo_115,
+                "intracomunitarias": modelo_349}
 PERIODOS_DE = {"trimestral": ["1T", "2T", "3T", "4T"], "mensual": [f"{m:02d}" for m in range(1, 13)], "anual": ["anual"]}
 
 

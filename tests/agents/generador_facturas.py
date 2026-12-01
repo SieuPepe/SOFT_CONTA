@@ -54,6 +54,7 @@ class FacturaSintetica:
     # Datos para el calculador independiente de declaraciones:
     lineas: list[tuple[str, int, int, int, bool]] = field(default_factory=list)  # clave, tipo %, base, cuota, deducible
     retenciones: list[tuple[str, int, int]] = field(default_factory=list)        # clave, base, cuota
+    naturaleza: str | None = None    # bienes | servicios (operaciones intracomunitarias, modelo 349)
 
     @property
     def tipo(self) -> str:
@@ -84,6 +85,9 @@ def generar(semilla: int, n: int, anio: int = 2026) -> list[FacturaSintetica]:
     rnd = random.Random(semilla)
     proveedores = [(cif_aleatorio(rnd), f"Proveedor {i} SL", rnd.choice(GASTOS)[0]) for i in range(5)]
     clientes = [(cif_aleatorio(rnd), f"Cliente {i} SA", rnd.choice(INGRESOS)[0]) for i in range(4)]
+    # Operadores de otros Estados de la UE (con su NIF-IVA sin prefijo; el país va aparte)
+    europeos = [(pais, f"{rnd.randrange(10**8, 10**9)}", f"Operador {pais} {i}") for i, pais in
+                enumerate(rnd.sample(["FR", "DE", "IT", "PT", "NL", "GR"], 3))]
     facturas = []
     num_emitida = 0
     previas: dict[bool, list] = {}
@@ -92,6 +96,11 @@ def generar(semilla: int, n: int, anio: int = 2026) -> list[FacturaSintetica]:
         variante = _elegir(rnd, VARIANTES_EMITIDA if emitida else VARIANTES_RECIBIDA)
         fecha = date(anio, 1, 1) + timedelta(days=rnd.randint(0, 364))
         nif, nombre, contrapartida = rnd.choice(clientes if emitida else proveedores)
+        pais = "ES"
+        naturaleza = None
+        if variante == "intracomunitaria":
+            pais, nif, nombre = rnd.choice(europeos)
+            naturaleza = rnd.choice(["bienes", "servicios"])
         if variante == "inversion":
             contrapartida = INVERSION[0][0]
         signo = -1 if variante == "rectificativa" else 1
@@ -115,6 +124,8 @@ def generar(semilla: int, n: int, anio: int = 2026) -> list[FacturaSintetica]:
             linea = {"clave": clave_iva, "base": texto(base), "tipo_iva": str(tipo), "cuota": texto(c)}
             if not deducible:
                 linea["deducible"] = "no"
+            if naturaleza:
+                linea["naturaleza"] = naturaleza
             lineas_param.append(linea)
             lineas.append((clave_iva, tipo, base, c, deducible))
             base_total += base
@@ -147,12 +158,14 @@ def generar(semilla: int, n: int, anio: int = 2026) -> list[FacturaSintetica]:
             if autoliquidada:
                 movs[IVA_REPERCUTIDO] -= cuota_total
             params = {"tipo": "recibida", "numero": f"F{k + 1}"}
+        if pais != "ES":
+            params["pais"] = pais
         params.update({"nif": nif, "nombre": nombre, "fecha": fecha.isoformat(), "total": texto(total),
                        "lineas_iva": lineas_param, "retenciones": retenciones_param, "contrapartida": contrapartida})
         if variante == "rectificativa":
             params["rectificativa"] = True
-        f = FacturaSintetica(params, "contabilizar", "", _asiento(movs), f"{params['tipo']}:{nif}", variante,
-                             lineas, retenciones)
+        f = FacturaSintetica(params, "contabilizar", "", _asiento(movs), f"{params['tipo']}:{pais}:{nif}", variante,
+                             lineas, retenciones, naturaleza)
         if variante == "no_deducible":
             f.esperado, f.motivo = "revisar", "IVA no deducible (debe revisarlo una persona)"
 
@@ -172,9 +185,11 @@ def generar(semilla: int, n: int, anio: int = 2026) -> list[FacturaSintetica]:
         elif error < 0.11:
             malo = cif_aleatorio(rnd)
             malo = malo[:-1] + str((int(malo[-1]) + 1) % 10)
+            params.pop("pais", None)
             params.update(nif=malo, nombre=f"Desconocido {k}")
             f.esperado, f.motivo, f.clave_tercero = "revisar", "NIF no válido", ""
         elif error < 0.13:
+            params.pop("pais", None)
             params.update(nif=cif_aleatorio(rnd), nombre=f"Nuevo {k} SL", contrapartida=None)
             f.esperado, f.motivo, f.clave_tercero = "revisar", "sin cuenta de gasto/ingreso", ""
         if f.esperado == "revisar":

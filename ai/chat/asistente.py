@@ -103,7 +103,8 @@ class ContextoChat:
             # obligaciones posibles salvo las de gran empresa.
             supuesto = {"territorio": territorio, "ejercicio": ejercicio, "empresa_id": self.empresa_id,
                         "forma_juridica": "SL", "regimen_iva": "general", "tiene_empleados": True,
-                        "paga_profesionales": True, "tiene_alquileres": True, "sii": False, "gran_empresa": False}
+                        "paga_profesionales": True, "tiene_alquileres": True, "sii": False, "gran_empresa": False,
+                        "operaciones_intracomunitarias": True, "intracomunitarias_mensual": False}
             aplicables = {m.codigo for m in self.servicio.motor.modelos_aplicables(supuesto)}
         filtrados = [m for m in modelos if m["codigo"] in aplicables]
         return filtrados or modelos  # si el perfil no lo incluye, el borrador lo advertirá
@@ -281,9 +282,11 @@ class Asistente:
             clave = intencion.parametros["tipo"]
             lineas.append(f"{clave.capitalize()}: {formatear(total[clave])} €.")
         elif accion.nombre == "borrador_modelo":
-            res = next((f for f in filas if f["descripcion"].startswith(("Resultado", "Total a ingresar"))), None)
+            res = next((f for f in filas if f.get("clave_linea") == "resultado"), None)
             if res:
-                lineas.append(f"{res['descripcion']}: {res['valor']} € (borrador).")
+                desc = res["descripcion"]
+                desc = desc if desc.startswith("Resultado") else f"Resultado — {desc}"
+                lineas.append(f"{desc}: {res['valor']} € (borrador).")
         elif not filas:
             lineas.append("No hay datos para lo que pides.")
         else:

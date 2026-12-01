@@ -252,8 +252,7 @@ def verificar_declaraciones(semilla, facturas, emp, empresa_id, servicio, usuari
             esperado = calcular(facturas, emp.anio, periodo)
             tabla = servicio.consultar(usuario, "borrador_modelo", {"empresa": empresa_id, "modelo": modelo,
                                                                      "ejercicio": emp.anio, "periodo": periodo})
-            # El identificador de cada línea no se muestra: se recupera por orden con la definición publicada.
-            obtenido = {ident: _valor(f["valor"]) for ident, f in zip(_ids(servicio, modelo, emp.anio), tabla.filas)}
+            obtenido = {f["clave_linea"]: _valor(f["valor"]) for f in tabla.filas}
             diferencias = {k: (esperado.get(k, 0), obtenido.get(k)) for k in set(obtenido) | set(esperado)
                            if esperado.get(k, 0) != obtenido.get(k)}
             area.caso(not diferencias, f"[{semilla}] modelo {modelo} {periodo}: diferencias (esperado, obtenido) {diferencias}")

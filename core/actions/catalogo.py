@@ -417,6 +417,11 @@ _P_PERFIL = (
     Parametro("gran_empresa", "booleano", "Solo para comprobar el alcance (si es «sí», el programa no es para esta "
               "empresa). ¿Volumen de operaciones del año anterior por encima del umbral de "
               "«gran empresa» de su territorio? (en Gipuzkoa, 6.010.121,04 €)", obligatorio=False, por_defecto=False),
+    Parametro("operaciones_intracomunitarias", "booleano", "¿Compra o vende bienes o servicios a empresas de otros "
+              "países de la UE? (modelo 349)", obligatorio=False, por_defecto=False),
+    Parametro("intracomunitarias_mensual", "booleano", "¿Supera el umbral para declarar el 349 cada mes? (en "
+              "Gipuzkoa, más de 50.000 € de entregas y servicios intracomunitarios en el trimestre o en alguno de los "
+              "cuatro anteriores)", obligatorio=False, por_defecto=False),
 )
 
 
@@ -450,7 +455,7 @@ def _v_perfil(ctx: Contexto, p: dict) -> Plan:
             cambio = f" (antes: {antes})"
         resumen.append(f"  {k}: {texto}{cambio}")
     resumen.append("  Condiciones de uso: pyme por debajo del umbral de «gran empresa», que tributa solo a su Hacienda "
-                   "Foral y no obligada a presentar los modelos 347 ni 349 (el programa no los genera)")
+                   "Foral y no obligada a presentar el modelo 347 (el programa no lo genera)")
     return Plan(resumen, limpio, p["empresa"])
 
 

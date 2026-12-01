@@ -24,9 +24,6 @@ from core.money import ImporteInvalido, a_centimos, formatear
 
 registrar = CATALOGO.registrar
 
-AVISO_349 = ("operación intracomunitaria: obliga a presentar el modelo 349, que este programa no genera "
-             "(condición de uso, SPEC §3)")
-
 P_TIPO = Parametro("tipo", "opcion", "recibida o emitida", opciones=fac.TIPOS)
 P_FACTURA = Parametro("factura", "entero", "Número interno de la factura (ver listar_facturas)")
 
@@ -46,6 +43,7 @@ def _datos_desde_parametros(p: dict) -> fac.DatosFactura:
                 tipo_iva=fac.porcentaje_a_centesimas(l.get("tipo_iva") or "0"),
                 cuota=a_centimos(l.get("cuota")),
                 deducible=_texto_bool(l.get("deducible", True)),
+                naturaleza=(str(l.get("naturaleza")).strip().lower() if l.get("naturaleza") else None),
             ) for l in p["lineas_iva"])
         retenciones = tuple(
             fac.Retencion(str(r.get("clave")), a_centimos(r.get("base")),
@@ -76,12 +74,12 @@ def _resumen_factura(fv: fac.FacturaValidada) -> list[str]:
             texto += f" × {formatear(l.tipo_iva)} % = cuota {formatear(l.cuota)}"
         if not l.deducible:
             texto += " (no deducible)"
+        if l.naturaleza:
+            texto += f" [{l.naturaleza}]"
         lineas.append(texto)
     for r in d.retenciones:
         lineas.append(f"  Retención {r.clave}: {formatear(r.tipo)} % de {formatear(r.base)} = {formatear(r.cuota)}")
     lineas.append(f"  Cuenta de {'gasto' if d.tipo == 'recibida' else 'ingreso'}: {fv.contrapartida or '(falta)'}")
-    if any(l.clave == "intracomunitaria" for l in d.lineas):
-        lineas.append(f"  AVISO: {AVISO_349}")
     if fv.motivos:
         lineas.append("  QUEDARÁ PENDIENTE DE REVISIÓN:")
         lineas += [f"    - {m}" for m in fv.motivos]
@@ -91,9 +89,24 @@ def _resumen_factura(fv: fac.FacturaValidada) -> list[str]:
 
 
 # ================================================================ Modificaciones
+def _aviso_perfil_intracomunitarias(ctx: Contexto, empresa_id: int, facturas: list) -> list[str]:
+    """Si hay operaciones intracomunitarias y el perfil fiscal no lo dice, el 349 no saldría en el calendario."""
+    from core.calendar import perfil as perfil_mod
+
+    anios = sorted({fv.datos.fecha_expedicion.year for fv in facturas
+                    if any(l.clave == "intracomunitaria" for l in fv.datos.lineas)})
+    avisos = []
+    for anio in anios:
+        perfil = perfil_mod.perfil(ctx.conn, empresa_id, anio)
+        if perfil is None or not perfil["operaciones_intracomunitarias"]:
+            avisos.append(f"  AVISO: operación intracomunitaria en {anio}: marca «operaciones intracomunitarias» en el "
+                          "perfil fiscal para que el calendario incluya el modelo 349")
+    return avisos
+
+
 def _v_registrar_factura(ctx: Contexto, p: dict) -> Plan:
     fv = fac.validar_factura(ctx.conn, ctx.motor, p["empresa"], _datos_desde_parametros(p))
-    return Plan(_resumen_factura(fv), fv, p["empresa"])
+    return Plan(_resumen_factura(fv) + _aviso_perfil_intracomunitarias(ctx, p["empresa"], [fv]), fv, p["empresa"])
 
 
 registrar(Accion(
@@ -108,7 +121,8 @@ registrar(Accion(
      Parametro("numero", "texto", "Número de factura"),
      Parametro("fecha", "fecha", "Fecha de expedición"),
      Parametro("total", "importe", "Total de la factura"),
-     Parametro("lineas_iva", "lineas", "Lista de {clave, base, tipo_iva (%), cuota, deducible}"),
+     Parametro("lineas_iva", "lineas", "Lista de {clave, base, tipo_iva (%), cuota, deducible, naturaleza "
+               "(bienes/servicios, obligatoria si es intracomunitaria)}"),
      Parametro("retenciones", "lineas", "Lista de {clave, base, tipo (%), cuota}", obligatorio=False, por_defecto=[]),
      Parametro("contrapartida", "texto", "Subcuenta de gasto o ingreso", obligatorio=False),
      Parametro("fecha_operacion", "fecha", "Fecha de la operación si es distinta", obligatorio=False),
@@ -145,9 +159,7 @@ def _v_importar_facturas(ctx: Contexto, p: dict) -> Plan:
     if duplicadas:
         resumen.append(f"  {len(duplicadas)} ya estaban registradas y se omiten: {', '.join(duplicadas[:20])}"
                        + (" …" if len(duplicadas) > 20 else ""))
-    intra = [fv.datos.referencia for fv in nuevas if any(l.clave == "intracomunitaria" for l in fv.datos.lineas)]
-    if intra:
-        resumen.append(f"  AVISO: {len(intra)} con {AVISO_349}: {', '.join(intra[:10])}" + (" …" if len(intra) > 10 else ""))
+    resumen += _aviso_perfil_intracomunitarias(ctx, p["empresa"], nuevas)
     for fv in revisar:
         resumen.append(f"  Revisar {fv.datos.referencia} ({fv.datos.nombre}): {'; '.join(fv.motivos)}")
     return Plan(resumen, nuevas, p["empresa"])

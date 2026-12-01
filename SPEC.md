@@ -8,7 +8,7 @@ Especificación de producto y técnica para el desarrollo. Fuente: documento de 
 
 Programa de escritorio **local, ligero y económico** de gestión contable, fiscal, laboral y societaria para **sociedades mercantiles** con domicilio fiscal en **Gipuzkoa** (autónomos: posible ampliación futura). Objetivo: que la empresa que lo use **no necesite gestoría**.
 
-**Alcance: pymes.** Empresas cuyo volumen de operaciones del año anterior **no supera el umbral de «gran empresa» de su territorio** (en Gipuzkoa, 6.010.121,04 €) que **tributan solo a su Hacienda Foral** (sin tributación conjunta con el Estado) y que **no están obligadas a presentar los modelos 347 ni 349**. El diseño es **genérico**: el umbral y la normativa de cada territorio son datos del paquete normativo, no se programan a fuego (P7); los modelos propios de grandes empresas se describen en el paquete, pero el programa no admite perfiles fuera de este alcance.
+**Alcance: pymes.** Empresas cuyo volumen de operaciones del año anterior **no supera el umbral de «gran empresa» de su territorio** (en Gipuzkoa, 6.010.121,04 €) que **tributan solo a su Hacienda Foral** (sin tributación conjunta con el Estado) y que **no están obligadas a presentar el modelo 347**. Las operaciones intracomunitarias (y su modelo 349) **sí están cubiertas**. El diseño es **genérico**: el umbral y la normativa de cada territorio son datos del paquete normativo, no se programan a fuego (P7); los modelos propios de grandes empresas se describen en el paquete, pero el programa no admite perfiles fuera de este alcance.
 
 - Se instala con **un único paquete**: programa + base de datos + modelo de IA.
 - Los datos contables **nunca salen del equipo del cliente**.
@@ -55,7 +55,7 @@ Toda decisión de implementación debe respetarlos. Si una tarea entra en confli
 - SaaS / alojamiento de datos contables de clientes.
 - **Grandes empresas**: volumen de operaciones por encima del umbral del territorio (en Gipuzkoa, 6.010.121,04 €), con sus obligaciones mensuales (IVA 320, retenciones 111 y 115 mensuales; desde 2027, 303 mensual) y el SII obligatorio.
 - **Tributación conjunta** con el Estado y pagos fraccionados del Impuesto sobre Sociedades (modelo 202).
-- **Empresas obligadas a presentar el modelo 347** (operaciones con terceros) **o el 349** (operaciones intracomunitarias): es condición de uso no estarlo; el programa no los genera. Si se registra una operación intracomunitaria, el programa la contabiliza pero avisa de que obliga al 349.
+- **Empresas obligadas a presentar el modelo 347** (operaciones con terceros): es condición de uso no estarlo; el programa no lo genera.
 
 ---
 
@@ -116,7 +116,7 @@ Todo lo que entra (facturas, banco, nóminas) acaba en asientos del libro diario
 | M2 | Facturas emitidas | Importación desde el software TicketBAI del cliente (XML o CSV); cuadre con cobros. | MVP |
 | M3 | Contabilidad | PGC PyMEs, diario, mayor, balances, amortizaciones, periodificaciones, cierre y apertura; analítica por proyecto. | MVP |
 | M4 | Bancos y tesorería | Norma 43, CSV, PDF (PSD2 más adelante); conciliación automática; previsión de tesorería. | MVP |
-| M5 | Fiscal | Libros IVA; IVA periódico (300 en 2026, 303 desde 2027), 390; retenciones 110, 115, 190, 180; Impuesto sobre Sociedades con ajustes extracontables; resto de modelos de §10. | MVP (IS en fase 2) |
+| M5 | Fiscal | Libros IVA; IVA periódico (300 en 2026, 303 desde 2027), 390; 349; retenciones 110, 115, 190, 180; Impuesto sobre Sociedades con ajustes extracontables; resto de modelos de §10. | MVP (IS en fase 2) |
 | M6 | Calendario y avisos | Ver §6. | MVP |
 | M7 | RRHH y nóminas | Ficha de empleado, contratos, convenios, nóminas, IRPF foral, cotizaciones, finiquitos, vacaciones, registro de jornada. | Fase 2 |
 | M8 | Societario | Libro de actas, registro de socios, legalización de libros, cuentas anuales y depósito. | Fase 2 |
@@ -221,7 +221,8 @@ Contenido inicial del paquete normativo. **Verificar cada dato contra fuentes of
 | Libros IVA | Sin libro consolidado tipo LROE (eso es Bizkaia) | Libros propios; SII opcional |
 | IVA | **2026**: 300 trimestral (1T–3T; el 4T se liquida en el 390) (el 320 mensual de grandes empresas queda fuera de alcance, §3). **Desde 2027**: 303 trimestral; el 4T, en los 31 primeros días de enero (Orden Foral 418/2026). 390 anual (31 primeros días de enero) | Desde libros |
 | Retenciones | 110 trimestral (trabajo, actividades económicas y premios); 115 trimestral (arrendamientos); resúmenes anuales 190 y 180. (111 y 115 mensuales: grandes empresas, fuera de alcance) | Desde nóminas, profesionales, alquileres |
-| Operaciones con terceros e intracomunitarias | 347 y 349: condición de uso no estar obligada (§3); no se generan | Aviso al registrar operaciones intracomunitarias |
+| Operaciones con terceros | 347: condición de uso no estar obligada (§3); no se genera | — |
+| Operaciones intracomunitarias | 349 (OF 126/2020): mensual en general; trimestral si las entregas y servicios intracomunitarios no superan 50.000 € en el trimestre ni en los cuatro anteriores. Plazo: 25 días del mes siguiente (julio: 25-9; diciembre/4T: 31 de enero) | Relación de operadores desde las facturas (bienes/servicios, NIF-IVA de la UE); aviso si corresponde la periodicidad mensual |
 | Impuesto sobre Sociedades | Modelos forales 200 / 220 / 20G / 22G (OF 259/2026) | Desde cierre + ajustes |
 | Otros | 193 y 123; 232; censales; 720/721 | Según perfil |
 | Pagos a cuenta IS | Según la ficha oficial del 202, solo lo presentan las entidades que tributan conjuntamente al Estado y a la Diputación; las que solo tributan en Gipuzkoa no hacen pagos fraccionados | No aplica: tributación conjunta fuera de alcance (§3) |
@@ -313,7 +314,7 @@ Límite superior con n casos sin fallos: `p_max ≈ 3/n` (cálculo exacto: Clopp
 ## 14. Hoja de ruta (orden de implementación)
 
 1. **Fase 0 — Base**: modelo de datos contable, plan de cuentas PGC PyMEs, perfil fiscal, importación de saldos iniciales, catálogo de acciones vacío pero operativo, motor de reglas con estructura de paquetes por territorio, instalador único con SQLite y modelo. Arnés de agentes de §13 desde el primer día. *Puerta*: un mes de contabilidad de ambas empresas piloto cargado.
-2. **Fase 1 — MVP uso interno**: M1, M2, M3, M4, libros IVA, IVA periódico (300; 303 desde 2027), 110, 115, M6, M10, M11. *Puerta*: un trimestre presentado desde el sistema y cuadrado con la gestoría.
+2. **Fase 1 — MVP uso interno**: M1, M2, M3, M4, libros IVA, IVA periódico (300; 303 desde 2027), 349, 110, 115, M6, M10, M11. *Puerta*: un trimestre presentado desde el sistema y cuadrado con la gestoría.
 3. **Fase 2 — Ciclo anual**: nóminas y SS, 190/180, resumen anual del 390, cierre, cuentas anuales, IS, libros y actas; entorno administrador con revisión humana. *Puerta*: un ejercicio cerrado sin gestoría.
 4. **Fase 3 — Comercialización**: servidor de licencias completo, web de alta con verificación, licencias Empresa/Multiempresa/Profesional, actualizaciones automáticas del paquete normativo; presentación telemática si procede.
 5. **Fase 4 — Expansión territorial (opcional)**: Álava y Bizkaia; después territorio común y Navarra; por último Canarias.

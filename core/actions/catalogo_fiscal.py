@@ -20,6 +20,7 @@ def _borrador(ctx: Contexto, p: dict) -> Tabla:
     for l in b.lineas:
         valor = l.valor
         filas.append({
+            "clave_linea": l.id,  # identificador estable de la línea (no se muestra como columna)
             "casilla": l.casilla or "pendiente",
             "descripcion": l.descripcion,
             "valor": "no disponible" if valor is None else (str(valor) if l.tipo == "numero" else formatear(valor)),

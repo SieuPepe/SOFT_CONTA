@@ -77,13 +77,14 @@ class Borrador:
 def _datos(conn, empresa_id: int, desde: date, hasta: date) -> dict[str, list[dict]]:
     iva = []
     for f in conn.execute(
-        """SELECT l.*, f.tipo AS libro, f.rectificativa, f.contrapartida, f.tercero_id
-           FROM lineas_iva l JOIN facturas f ON f.id = l.factura_id
+        """SELECT l.*, f.tipo AS libro, f.rectificativa, f.contrapartida, f.tercero_id, t.pais, t.nif, t.nombre
+           FROM lineas_iva l JOIN facturas f ON f.id = l.factura_id JOIN terceros t ON t.id = f.tercero_id
            WHERE f.empresa_id = ? AND f.estado IN ('lista', 'contabilizada')
              AND f.fecha_expedicion BETWEEN ? AND ?""", (empresa_id, desde.isoformat(), hasta.isoformat())):
         iva.append({"libro": f["libro"], "clave": f["clave"], "tipo_iva": f["tipo_iva"], "deducible": bool(f["deducible"]),
                     "inversion": (f["contrapartida"] or "").startswith("2"), "rectificativa": bool(f["rectificativa"]),
-                    "base": f["base"], "cuota": f["cuota"], "factura_id": f["factura_id"], "tercero_id": f["tercero_id"]})
+                    "base": f["base"], "cuota": f["cuota"], "factura_id": f["factura_id"], "tercero_id": f["tercero_id"],
+                    "naturaleza": f["naturaleza"], "pais": f["pais"], "nif": f["nif"], "nombre": f["nombre"]})
     retenciones = [dict(f) for f in conn.execute(
         """SELECT r.clave, r.base, r.cuota, r.factura_id, f.tercero_id
            FROM retenciones r JOIN facturas f ON f.id = r.factura_id
@@ -156,6 +157,7 @@ def preparar_borrador(conn, motor, empresa_id: int, modelo: str, ejercicio: int,
                 avisos.append(f"El periodo {periodo_normalizado(periodo)} no se declara con el modelo {modelo}: "
                               f"se liquida en el modelo {otro.codigo}")
     lineas, no_disponibles = borradores.calcular(definicion.borrador, _datos(conn, empresa_id, desde, hasta))
+    avisos += _aviso_periodicidad_por_importe(conn, empresa_id, definicion, perfil, hasta)
 
     if perfil is None:
         avisos.append(f"No hay perfil fiscal {ejercicio}: no se puede comprobar si el modelo {modelo} te corresponde")
@@ -201,6 +203,38 @@ def preparar_borrador(conn, motor, empresa_id: int, modelo: str, ejercicio: int,
     return Borrador(empresa_id, modelo, definicion.nombre, ejercicio, periodo_normalizado(periodo), desde, hasta,
                     tuple(lineas), tuple(avisos), f"{paquete.territorio}/{paquete.ejercicio} v{paquete.version}",
                     definicion.borrador.get("contabilizacion"), sin_cont)
+
+
+def _aviso_periodicidad_por_importe(conn, empresa_id: int, definicion, perfil: dict | None, hasta: date) -> list[str]:
+    """P. ej. modelo 349: mensual si en el trimestre o en los N anteriores se supera un importe."""
+    regla = (definicion.borrador or {}).get("periodicidad_por_importe")
+    if not regla:
+        return []
+    t = (hasta.month - 1) // 3
+    trimestres = []
+    anio, tri = hasta.year, t
+    for _ in range(regla["trimestres_anteriores"] + 1):
+        trimestres.append((anio, tri))
+        anio, tri = (anio, tri - 1) if tri > 0 else (anio - 1, 3)
+    superados = []
+    for anio, tri in trimestres:
+        desde_t = date(anio, 3 * tri + 1, 1)
+        hasta_t = periodo_fechas(anio, f"{tri + 1}T")[1]
+        importe = conn.execute(
+            """SELECT COALESCE(SUM(l.base), 0) FROM lineas_iva l JOIN facturas f ON f.id = l.factura_id
+               WHERE f.empresa_id = ? AND f.tipo = ? AND l.clave = 'intracomunitaria'
+                 AND f.estado IN ('lista', 'contabilizada') AND f.fecha_expedicion BETWEEN ? AND ?""",
+            (empresa_id, regla["libro"], desde_t.isoformat(), hasta_t.isoformat())).fetchone()[0]
+        if importe > regla["umbral"]:
+            superados.append(f"{tri + 1}T/{anio} ({formatear(importe)} €)")
+    mensual = bool(perfil and perfil.get(regla["campo_perfil"]))
+    if superados and not mensual:
+        return [f"Las {regla.get('texto', 'operaciones')} superan {formatear(regla['umbral'])} € en "
+                f"{', '.join(superados)}: corresponde declarar este modelo MENSUALMENTE. Márcalo en el perfil fiscal"]
+    if mensual and not superados:
+        return [f"El perfil indica declaración mensual, pero no consta que se hayan superado {formatear(regla['umbral'])} € "
+                f"en el trimestre ni en los {regla['trimestres_anteriores']} anteriores: revisa el perfil fiscal"]
+    return []
 
 
 def _periodicidad_de(periodo: str) -> str:

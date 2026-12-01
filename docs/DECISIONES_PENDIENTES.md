@@ -56,7 +56,10 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
 
 Pymes por debajo del umbral de «gran empresa» de su territorio (Gipuzkoa: 6.010.121,04 €,
 tabla `alcance` del paquete normativo), con tributación solo foral y no obligadas a presentar
-los modelos 347 ni 349 (condiciones de uso: el programa no los genera; avisa al registrar
-operaciones intracomunitarias). Diseño genérico: el
+el modelo 347 (condición de uso: el programa no lo genera). Las operaciones intracomunitarias
+y el modelo 349 sí se cubren.
+
+Pendiente del 349: cotejar las letras de clave (E, A, S, I) con la OF 126/2020; operaciones
+triangulares (T) y el detalle de las rectificaciones (periodo y base rectificados) se completan a mano. Diseño genérico: el
 umbral es un dato del paquete; los modelos de grandes empresas (320, 111 y 115 mensuales)
 se describen en el paquete, pero `guardar_perfil_fiscal` rechaza los perfiles de gran empresa.

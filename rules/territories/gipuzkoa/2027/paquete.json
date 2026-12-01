@@ -541,6 +541,74 @@
       }
     },
     {
+      "codigo": "349",
+      "nombre": "Declaración recapitulativa de operaciones intracomunitarias",
+      "categoria": "intracomunitarias",
+      "aplica_si": {
+        "campo": "operaciones_intracomunitarias",
+        "es": true
+      },
+      "periodicidad": [
+        {
+          "si": {
+            "campo": "intracomunitarias_mensual",
+            "es": true
+          },
+          "valor": "mensual"
+        },
+        {
+          "valor": "trimestral"
+        }
+      ],
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 349 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/349), leída el 2026-12-01; Orden Foral 126/2020, de 18 de marzo (modificada por OF 22/2021)",
+        "verificacion": "verificado",
+        "nota": "Mensual en general; trimestral si ni en el trimestre ni en los cuatro anteriores las entregas de bienes y prestaciones de servicios superan 50.000 € (sin IVA). Plazo: 25 primeros días del mes siguiente; julio hasta el 25 de septiembre; diciembre y 4T, 31 primeros días de enero. Sin declaración anual desde el 1-3-2020."
+      },
+      "borrador": {
+        "tipo": "relacion_operadores",
+        "operaciones": [
+          {
+            "clave": "E",
+            "descripcion": "Entregas intracomunitarias de bienes exentas",
+            "libro": "emitida",
+            "naturaleza": "bienes"
+          },
+          {
+            "clave": "A",
+            "descripcion": "Adquisiciones intracomunitarias de bienes",
+            "libro": "recibida",
+            "naturaleza": "bienes"
+          },
+          {
+            "clave": "S",
+            "descripcion": "Prestaciones intracomunitarias de servicios",
+            "libro": "emitida",
+            "naturaleza": "servicios"
+          },
+          {
+            "clave": "I",
+            "descripcion": "Adquisiciones intracomunitarias de servicios",
+            "libro": "recibida",
+            "naturaleza": "servicios"
+          }
+        ],
+        "fuente": {
+          "referencia": "Ficha oficial del modelo 349, «¿Qué se declara?» (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/349/que-se-declara)",
+          "verificacion": "por_verificar",
+          "nota": "Las letras de clave (E, A, S, I) no aparecen en la ficha: cotejar con la OF 126/2020 y el diseño de registro. Operaciones triangulares (T) no soportadas: se declaran a mano. Rectificaciones: indicar a mano el periodo y la base rectificados."
+        },
+        "periodicidad_por_importe": {
+          "umbral": 5000000,
+          "unidad": "céntimos sin IVA (50.000 €)",
+          "trimestres_anteriores": 4,
+          "libro": "emitida",
+          "campo_perfil": "intracomunitarias_mensual",
+          "texto": "entregas de bienes y prestaciones de servicios intracomunitarias"
+        }
+      }
+    },
+    {
       "codigo": "110",
       "nombre": "Retenciones e ingresos a cuenta: trabajo, actividades económicas y premios (trimestral)",
       "categoria": "retenciones_trabajo_actividades",
@@ -946,8 +1014,7 @@
       "condiciones_de_uso": [
         "Volumen de operaciones no superior al umbral",
         "Tributación solo foral",
-        "No obligada a presentar el modelo 347 (el programa no lo genera)",
-        "No obligada a presentar el modelo 349: sin operaciones intracomunitarias (el programa no lo genera)"
+        "No obligada a presentar el modelo 347 (el programa no lo genera)"
       ]
     }
   },
@@ -1051,6 +1118,86 @@
       "modelo": "390",
       "periodicidad": "anual",
       "periodo": "anual"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "01"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "02"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "03"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "04"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "05"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "06"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "07"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "08"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "09"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "10"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "11"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "12"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "trimestral",
+      "periodo": "1T"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "trimestral",
+      "periodo": "2T"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "trimestral",
+      "periodo": "3T"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "trimestral",
+      "periodo": "4T"
     },
     {
       "modelo": "110",

@@ -40,6 +40,9 @@ class LineaBorrador:
 
 
 def validar(definicion: dict[str, Any]) -> None:
+    if definicion.get("tipo") == "relacion_operadores":
+        _validar_relacion(definicion)
+        return
     lineas = definicion.get("lineas")
     if not isinstance(lineas, list) or not lineas:
         raise BorradorInvalido("El borrador no tiene líneas")
@@ -94,8 +97,70 @@ def _describir_filtro(origen: str, campo: str, filtro: dict[str, Any]) -> str:
     return f"{que} de {origen}" + (f" ({'; '.join(partes)})" if partes else "")
 
 
+# ---------------------------------------------------------------- Relación de operadores (p. ej. modelo 349)
+#   {"tipo": "relacion_operadores",
+#    "operaciones": [{"clave": "E", "descripcion": "…", "libro": "emitida", "naturaleza": "bienes"}, …]}
+# Una línea por (clave, operador) con la suma de bases de las operaciones intracomunitarias del periodo.
+# Las rectificativas van aparte: la persona debe indicar el periodo y la base rectificados.
+
+def _validar_relacion(definicion: dict[str, Any]) -> None:
+    operaciones = definicion.get("operaciones")
+    if not isinstance(operaciones, list) or not operaciones:
+        raise BorradorInvalido("La relación de operadores no define operaciones")
+    vistas = set()
+    for o in operaciones:
+        if not o.get("clave") or not o.get("descripcion"):
+            raise BorradorInvalido(f"Operación sin clave o descripción: {o!r}")
+        if o.get("libro") not in ("emitida", "recibida") or o.get("naturaleza") not in ("bienes", "servicios"):
+            raise BorradorInvalido(f"Operación {o.get('clave')}: libro o naturaleza no válidos")
+        if (o["libro"], o["naturaleza"]) in vistas:
+            raise BorradorInvalido(f"Operación repetida: {o['libro']} de {o['naturaleza']}")
+        vistas.add((o["libro"], o["naturaleza"]))
+    regla = definicion.get("periodicidad_por_importe")
+    if regla is not None:
+        if not isinstance(regla.get("umbral"), int) or regla.get("libro") not in ("emitida", "recibida") \
+                or not regla.get("campo_perfil") or not isinstance(regla.get("trimestres_anteriores"), int):
+            raise BorradorInvalido("«periodicidad_por_importe» incompleta (umbral, libro, campo_perfil, trimestres_anteriores)")
+
+
+def _calcular_relacion(definicion, datos) -> tuple[list[LineaBorrador], list[str]]:
+    from rules.common.ue import nif_iva
+
+    grupos: dict[tuple, dict] = {}
+    for o in definicion["operaciones"]:
+        for f in datos.get("iva", []):
+            if f["clave"] != "intracomunitaria" or f["libro"] != o["libro"] or f.get("naturaleza") != o["naturaleza"]:
+                continue
+            rect = bool(f["rectificativa"])
+            clave = (rect, o["clave"], nif_iva(f["pais"], f["nif"]))
+            g = grupos.setdefault(clave, {"nombre": f["nombre"], "pais": f["pais"], "base": 0, "docs": set(),
+                                          "descripcion": o["descripcion"]})
+            g["base"] += f["base"]
+            g["docs"].add(f["factura_id"])
+    lineas: list[LineaBorrador] = []
+    totales: dict[str, int] = {}
+    for (rect, clave, nif), g in sorted(grupos.items(), key=lambda x: (x[0][0], x[0][1], x[0][2])):
+        prefijo = "Rectificación — " if rect else ""
+        ident = f"{'R:' if rect else ''}{clave}:{nif}"
+        lineas.append(LineaBorrador(
+            ident, f"{prefijo}{clave} {g['descripcion']}: {g['nombre']} ({nif})", None, g["base"], "importe",
+            f"suma de bases de las facturas intracomunitarias de {g['nombre']} ({g['pais']})" +
+            (" que son rectificativas: indica en la declaración el periodo y la base rectificados" if rect else ""),
+            tuple(sorted(g["docs"]))))
+        if not rect:
+            totales[clave] = totales.get(clave, 0) + g["base"]
+    for o in definicion["operaciones"]:
+        lineas.append(LineaBorrador(f"total_{o['clave']}", f"Total {o['clave']} {o['descripcion']}", None,
+                                    totales.get(o["clave"], 0), "importe", f"suma de las líneas de clave {o['clave']}"))
+    lineas.append(LineaBorrador("resultado", "Importe total declarado (declaración informativa, no se ingresa)", None,
+                                sum(totales.values()), "importe", "suma de todos los totales"))
+    return lineas, []
+
+
 def calcular(definicion: dict[str, Any], datos: dict[str, list[dict[str, Any]]]) -> tuple[list[LineaBorrador], list[str]]:
     """Devuelve las líneas calculadas y la lista de líneas no disponibles."""
+    if definicion.get("tipo") == "relacion_operadores":
+        return _calcular_relacion(definicion, datos)
     resultado: list[LineaBorrador] = []
     valores: dict[str, int | None] = {}
     no_disponibles: list[str] = []

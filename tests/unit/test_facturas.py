@@ -198,15 +198,18 @@ def test_importar_facturas(tmp_path, conn, servicio, admin, emp):
     assert [f["numero"] for f in pendientes.filas] == ["X9"] and "no cuadra" in pendientes.filas[0]["motivos"]
 
 
-def test_intracomunitaria_avisa_del_349(servicio, admin, emp):
-    """Condición de uso (SPEC §3): el programa no genera el 349; avisa pero contabiliza bien."""
-    p = servicio.proponer(admin, "registrar_factura", {
-        "empresa": emp, "tipo": "recibida", "nif": "DE123456789", "pais": "DE", "nombre": "Lieferant GmbH",
-        "numero": "R-1", "fecha": "2026-03-10", "total": "100", "contrapartida": "6000001",
-        "lineas_iva": [{"clave": "intracomunitaria", "base": "100", "tipo_iva": "21", "cuota": "21"}]})
-    assert any("349" in l and "condición de uso" in l for l in p.resumen)
-    p = servicio.proponer(admin, "registrar_factura", {
-        "empresa": emp, "tipo": "recibida", "nif": NIF_PROV, "nombre": "Proveedor Uno SA", "numero": "F-1",
-        "fecha": "2026-03-10", "total": "121", "contrapartida": "6000001",
-        "lineas_iva": [{"clave": "sujeta", "base": "100", "tipo_iva": "21", "cuota": "21"}]})
-    assert not any("349" in l for l in p.resumen)
+def test_intracomunitaria_exige_pais_ue_y_naturaleza(conn, servicio, admin, emp):
+    """Modelo 349: el operador debe ser de otro Estado de la UE y hay que saber si son bienes o servicios."""
+    base = {"empresa": emp, "tipo": "recibida", "nif": "123456789", "pais": "DE", "nombre": "Lieferant GmbH",
+            "numero": "R-1", "fecha": "2026-03-10", "total": "100", "contrapartida": "6000001"}
+    linea = {"clave": "intracomunitaria", "base": "100", "tipo_iva": "21", "cuota": "21"}
+    r = factura(servicio, admin, emp, **{**base, "lineas_iva": [linea]})
+    assert estado(conn, r.valor)[0] == "revisar" and any("bienes o servicios" in m for m in estado(conn, r.valor)[1])
+    r = factura(servicio, admin, emp, **{**base, "numero": "R-2", "pais": "US",
+                                         "lineas_iva": [{**linea, "naturaleza": "bienes"}]})
+    assert any("otro Estado de la UE" in m for m in estado(conn, r.valor)[1])
+    p = servicio.proponer(admin, "registrar_factura", {**base, "numero": "R-3", "lineas_iva": [{**linea, "naturaleza": "bienes"}]})
+    assert "[bienes]" in "\n".join(p.resumen)
+    assert any("perfil fiscal" in l and "349" in l for l in p.resumen)  # el perfil aún no lo indica
+    r = servicio.confirmar(admin, p.token)
+    assert estado(conn, r.valor) == ("lista", [])

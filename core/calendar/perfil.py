@@ -13,9 +13,10 @@ from core.accounting import ErrorContable, empresa
 
 FORMAS_JURIDICAS = ("SA", "SL", "SAL", "SLL", "cooperativa", "otra")
 REGIMENES_IVA = ("general", "criterio_caja", "exento", "otro")
-CAMPOS_BOOLEANOS = ("tiene_empleados", "paga_profesionales", "tiene_alquileres", "sii", "gran_empresa")
+CAMPOS_BOOLEANOS = ("tiene_empleados", "paga_profesionales", "tiene_alquileres", "sii", "gran_empresa",
+                    "operaciones_intracomunitarias", "intracomunitarias_mensual")
 # Campos que se pueden omitir (valor por defecto «no»): añadidos después de la primera versión.
-OPCIONALES = {"gran_empresa"}
+OPCIONALES = {"gran_empresa", "operaciones_intracomunitarias", "intracomunitarias_mensual"}
 
 
 def validar_perfil(conn, empresa_id: int, ejercicio: int, datos: dict) -> dict:

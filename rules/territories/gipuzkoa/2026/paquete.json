@@ -1552,6 +1552,74 @@
       }
     },
     {
+      "codigo": "349",
+      "nombre": "Declaración recapitulativa de operaciones intracomunitarias",
+      "categoria": "intracomunitarias",
+      "aplica_si": {
+        "campo": "operaciones_intracomunitarias",
+        "es": true
+      },
+      "periodicidad": [
+        {
+          "si": {
+            "campo": "intracomunitarias_mensual",
+            "es": true
+          },
+          "valor": "mensual"
+        },
+        {
+          "valor": "trimestral"
+        }
+      ],
+      "fuente": {
+        "referencia": "Ficha oficial del modelo 349 (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/349), leída el 2026-12-01; Orden Foral 126/2020, de 18 de marzo (modificada por OF 22/2021)",
+        "verificacion": "verificado",
+        "nota": "Mensual en general; trimestral si ni en el trimestre ni en los cuatro anteriores las entregas de bienes y prestaciones de servicios superan 50.000 € (sin IVA). Plazo: 25 primeros días del mes siguiente; julio hasta el 25 de septiembre; diciembre y 4T, 31 primeros días de enero. Sin declaración anual desde el 1-3-2020."
+      },
+      "borrador": {
+        "tipo": "relacion_operadores",
+        "operaciones": [
+          {
+            "clave": "E",
+            "descripcion": "Entregas intracomunitarias de bienes exentas",
+            "libro": "emitida",
+            "naturaleza": "bienes"
+          },
+          {
+            "clave": "A",
+            "descripcion": "Adquisiciones intracomunitarias de bienes",
+            "libro": "recibida",
+            "naturaleza": "bienes"
+          },
+          {
+            "clave": "S",
+            "descripcion": "Prestaciones intracomunitarias de servicios",
+            "libro": "emitida",
+            "naturaleza": "servicios"
+          },
+          {
+            "clave": "I",
+            "descripcion": "Adquisiciones intracomunitarias de servicios",
+            "libro": "recibida",
+            "naturaleza": "servicios"
+          }
+        ],
+        "fuente": {
+          "referencia": "Ficha oficial del modelo 349, «¿Qué se declara?» (https://www.gipuzkoa.eus/es/web/ogasuna/impuestos/modelo/349/que-se-declara)",
+          "verificacion": "por_verificar",
+          "nota": "Las letras de clave (E, A, S, I) no aparecen en la ficha: cotejar con la OF 126/2020 y el diseño de registro. Operaciones triangulares (T) no soportadas: se declaran a mano. Rectificaciones: indicar a mano el periodo y la base rectificados."
+        },
+        "periodicidad_por_importe": {
+          "umbral": 5000000,
+          "unidad": "céntimos sin IVA (50.000 €)",
+          "trimestres_anteriores": 4,
+          "libro": "emitida",
+          "campo_perfil": "intracomunitarias_mensual",
+          "texto": "entregas de bienes y prestaciones de servicios intracomunitarias"
+        }
+      }
+    },
+    {
       "codigo": "110",
       "nombre": "Retenciones e ingresos a cuenta: trabajo, actividades económicas y premios (trimestral)",
       "categoria": "retenciones_trabajo_actividades",
@@ -1938,7 +2006,7 @@
       "periodo": "1T",
       "vence": "2026-04-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -1949,7 +2017,7 @@
       "periodo": "2T",
       "vence": "2026-07-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -1960,7 +2028,7 @@
       "periodo": "3T",
       "vence": "2026-10-26",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -1971,7 +2039,7 @@
       "periodo": "01",
       "vence": "2026-02-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -1982,7 +2050,7 @@
       "periodo": "02",
       "vence": "2026-03-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -1993,7 +2061,7 @@
       "periodo": "03",
       "vence": "2026-04-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2004,7 +2072,7 @@
       "periodo": "04",
       "vence": "2026-05-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2015,7 +2083,7 @@
       "periodo": "05",
       "vence": "2026-06-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2026,7 +2094,7 @@
       "periodo": "06",
       "vence": "2026-07-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2037,7 +2105,7 @@
       "periodo": "07",
       "vence": "2026-09-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2048,7 +2116,7 @@
       "periodo": "08",
       "vence": "2026-09-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2059,7 +2127,7 @@
       "periodo": "09",
       "vence": "2026-10-26",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2070,7 +2138,7 @@
       "periodo": "10",
       "vence": "2026-11-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2081,7 +2149,161 @@
       "periodo": "11",
       "vence": "2026-12-28",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "01",
+      "vence": "2026-02-25",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "02",
+      "vence": "2026-03-25",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "03",
+      "vence": "2026-04-27",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "04",
+      "vence": "2026-05-25",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "05",
+      "vence": "2026-06-25",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "06",
+      "vence": "2026-07-27",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "07",
+      "vence": "2026-09-25",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "08",
+      "vence": "2026-09-25",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "09",
+      "vence": "2026-10-26",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "10",
+      "vence": "2026-11-25",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "11",
+      "vence": "2026-12-28",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "trimestral",
+      "periodo": "1T",
+      "vence": "2026-04-27",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "trimestral",
+      "periodo": "2T",
+      "vence": "2026-07-27",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
+        "verificacion": "por_verificar",
+        "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
+      }
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "trimestral",
+      "periodo": "3T",
+      "vence": "2026-10-26",
+      "fuente": {
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Impuesto sobre el valor añadido»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2092,7 +2314,7 @@
       "periodo": "1T",
       "vence": "2026-04-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2103,7 +2325,7 @@
       "periodo": "2T",
       "vence": "2026-07-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2114,7 +2336,7 @@
       "periodo": "3T",
       "vence": "2026-10-26",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2125,7 +2347,7 @@
       "periodo": "01",
       "vence": "2026-02-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2136,7 +2358,7 @@
       "periodo": "02",
       "vence": "2026-03-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2147,7 +2369,7 @@
       "periodo": "03",
       "vence": "2026-04-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2158,7 +2380,7 @@
       "periodo": "04",
       "vence": "2026-05-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2169,7 +2391,7 @@
       "periodo": "05",
       "vence": "2026-06-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2180,7 +2402,7 @@
       "periodo": "06",
       "vence": "2026-07-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2191,7 +2413,7 @@
       "periodo": "07",
       "vence": "2026-09-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2202,7 +2424,7 @@
       "periodo": "08",
       "vence": "2026-09-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2213,7 +2435,7 @@
       "periodo": "09",
       "vence": "2026-10-26",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2224,7 +2446,7 @@
       "periodo": "10",
       "vence": "2026-11-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2235,7 +2457,7 @@
       "periodo": "11",
       "vence": "2026-12-28",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2246,7 +2468,7 @@
       "periodo": "01",
       "vence": "2026-02-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2257,7 +2479,7 @@
       "periodo": "02",
       "vence": "2026-03-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2268,7 +2490,7 @@
       "periodo": "03",
       "vence": "2026-04-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2279,7 +2501,7 @@
       "periodo": "04",
       "vence": "2026-05-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2290,7 +2512,7 @@
       "periodo": "05",
       "vence": "2026-06-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2301,7 +2523,7 @@
       "periodo": "06",
       "vence": "2026-07-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2312,7 +2534,7 @@
       "periodo": "07",
       "vence": "2026-09-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2323,7 +2545,7 @@
       "periodo": "08",
       "vence": "2026-09-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2334,7 +2556,7 @@
       "periodo": "09",
       "vence": "2026-10-26",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2345,7 +2567,7 @@
       "periodo": "10",
       "vence": "2026-11-25",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2356,7 +2578,7 @@
       "periodo": "11",
       "vence": "2026-12-28",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2367,7 +2589,7 @@
       "periodo": "1T",
       "vence": "2026-04-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2378,7 +2600,7 @@
       "periodo": "2T",
       "vence": "2026-07-27",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2389,7 +2611,7 @@
       "periodo": "3T",
       "vence": "2026-10-26",
       "fuente": {
-        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar), descargado el 2026-12-01",
+        "referencia": "Calendario fiscal oficial de la Hacienda Foral de Gipuzkoa (gipuzkoa.eus, búsqueda avanzada, exportación iCalendar) (ficheros calendario_oficial_2026.ics, calendario_oficial_2027.ics)",
         "verificacion": "por_verificar",
         "nota": "Fecha oficial del calendario («Renta, sociedades y no residentes con establecimiento permanente»); periodo asignado por regla; PENDIENTE de revisión humana"
       }
@@ -2420,8 +2642,7 @@
       "condiciones_de_uso": [
         "Volumen de operaciones no superior al umbral",
         "Tributación solo foral",
-        "No obligada a presentar el modelo 347 (el programa no lo genera)",
-        "No obligada a presentar el modelo 349: sin operaciones intracomunitarias (el programa no lo genera)"
+        "No obligada a presentar el modelo 347 (el programa no lo genera)"
       ]
     }
   },
@@ -2445,6 +2666,16 @@
       "modelo": "390",
       "periodicidad": "anual",
       "periodo": "anual"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "mensual",
+      "periodo": "12"
+    },
+    {
+      "modelo": "349",
+      "periodicidad": "trimestral",
+      "periodo": "4T"
     },
     {
       "modelo": "110",

@@ -243,8 +243,9 @@ class InterpreteReglas:
                                                  "cuanto", "prepara*", "borrador", "1t", "2t", "3t", "4t", "anual",
                                                  *MESES)
         es_ret = contiene(t, "retencion*")
+        es_intra = contiene(t, "intracomunitari*", "recapitulativa") and not contiene(t, "factura", "facturas")
         if not (modelo and contiene(t, "prepara*", "borrador", "calcula*", "modelo", "sale", "dame", "ver", "ensena*",
-                                    "como va", "cuanto", "haz")) and not es_iva and not es_ret:
+                                    "como va", "cuanto", "haz")) and not es_iva and not es_ret and not es_intra:
             return None
         i = Intencion("borrador_modelo", explicacion="")
         if not modelo:
@@ -253,7 +254,9 @@ class InterpreteReglas:
             ejercicio = p.ejercicio if p else ctx.hoy.year
             periodicidad = None if not (p and p.codigo) else (
                 "anual" if p.codigo == "anual" else "trimestral" if p.codigo.endswith("T") else "mensual")
-            if es_iva:
+            if es_intra:
+                categorias = ["intracomunitarias"]
+            elif es_iva:
                 categorias = ["iva_anual"] if (periodicidad == "anual" or contiene(t, "anual", "resumen")) else ["iva_periodico"]
             else:
                 categoria = _categoria_retenciones(t)

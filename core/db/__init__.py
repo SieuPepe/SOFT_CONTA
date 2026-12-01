@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from importlib import resources
 from typing import Iterator
 
-VERSION_ESQUEMA = 4
+VERSION_ESQUEMA = 5
 
 # Tablas de negocio con trazabilidad y deshacer automáticos.
 TABLAS_AUDITADAS = (
@@ -63,6 +63,11 @@ def _inicializar(conn: sqlite3.Connection) -> None:
 # Columnas añadidas a tablas que ya existían (las bases de datos antiguas se actualizan al abrirse).
 COLUMNAS_NUEVAS = (
     ("perfiles_fiscales", "gran_empresa", "INTEGER NOT NULL DEFAULT 0 CHECK (gran_empresa IN (0, 1))"),  # v4
+    ("perfiles_fiscales", "operaciones_intracomunitarias",
+     "INTEGER NOT NULL DEFAULT 0 CHECK (operaciones_intracomunitarias IN (0, 1))"),  # v5
+    ("perfiles_fiscales", "intracomunitarias_mensual",
+     "INTEGER NOT NULL DEFAULT 0 CHECK (intracomunitarias_mensual IN (0, 1))"),  # v5
+    ("lineas_iva", "naturaleza", "TEXT CHECK (naturaleza IN ('bienes', 'servicios'))"),  # v5
 )
 
 

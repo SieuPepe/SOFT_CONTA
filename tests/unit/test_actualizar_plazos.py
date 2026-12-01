@@ -113,7 +113,7 @@ def test_escribir_con_revision(territorio):
     assert [(p["periodo"], p["vence"]) for p in p110] == [
         ("1T", "2026-04-27"), ("2T", "2026-07-27"), ("3T", "2026-10-26"), ("4T", "2027-02-01")]
     assert all(p["fuente"]["verificacion"] == "verificado" and "Ana Pérez" in p["fuente"]["nota"] for p in paquete.plazos)
-    assert {(p["modelo"], p["periodo"]) for p in paquete.sin_plazo} == {("200", "anual")}
+    assert {(p["modelo"], p["periodo"]) for p in paquete.sin_plazo if p["modelo"] != "349"} == {("200", "anual")}
     assert (base / "gipuzkoa" / "2026" / "a.ics").exists()  # el fichero fuente queda dentro del paquete sellado
 
 

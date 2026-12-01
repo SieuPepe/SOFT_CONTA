@@ -10,7 +10,8 @@ from rules.common.paquete import sellar
 
 PERFIL = {"territorio": "gipuzkoa", "ejercicio": 2026, "empresa_id": 1, "forma_juridica": "SL",
           "regimen_iva": "general", "tiene_empleados": False, "paga_profesionales": False,
-          "tiene_alquileres": False, "sii": False, "gran_empresa": False}
+          "tiene_alquileres": False, "sii": False, "gran_empresa": False,
+          "operaciones_intracomunitarias": False, "intracomunitarias_mensual": False}
 
 
 def test_condiciones():
@@ -33,7 +34,7 @@ def test_paquete_gipuzkoa_carga_y_todo_tiene_fuente():
     codigos = {m.codigo for m in p.modelos}
     # Fichas oficiales (2026-12-01): IVA 300 trimestral / 320 mensual grandes empresas / 390 anual;
     # retenciones 110 trimestral / 111 mensual grandes empresas; 115.
-    assert codigos == {"300", "320", "390", "110", "111", "115", "190", "180", "200"}
+    assert codigos == {"300", "320", "390", "349", "110", "111", "115", "190", "180", "200"}
     assert "303" not in codigos and "202" not in codigos  # el 303 foral empieza en 2027; el 202 no aplica
     for m in p.modelos:
         assert m.fuente.referencia and m.categoria
@@ -51,6 +52,7 @@ def test_paquete_gipuzkoa_carga_y_todo_tiene_fuente():
     ({"tiene_alquileres": True}, {"300", "390", "115", "180", "200"}),
     ({"regimen_iva": "exento"}, {"200"}),
     ({"gran_empresa": True}, {"320", "390", "200"}),
+    ({"operaciones_intracomunitarias": True}, {"300", "390", "349", "200"}),
     ({"gran_empresa": True, "tiene_empleados": True, "tiene_alquileres": True},
      {"320", "390", "111", "190", "115", "180", "200"}),
 ])
@@ -65,6 +67,11 @@ def test_periodicidad_segun_perfil():
     assert per["115"] == "trimestral"
     per = {m.codigo: m.periodicidad for m in motor.modelos_aplicables({**PERFIL, "tiene_alquileres": True, "gran_empresa": True})}
     assert per["115"] == "mensual"
+    per = {m.codigo: m.periodicidad for m in motor.modelos_aplicables({**PERFIL, "operaciones_intracomunitarias": True})}
+    assert per["349"] == "trimestral"
+    per = {m.codigo: m.periodicidad for m in motor.modelos_aplicables(
+        {**PERFIL, "operaciones_intracomunitarias": True, "intracomunitarias_mensual": True})}
+    assert per["349"] == "mensual"
 
 
 def test_sin_paquete_para_el_ejercicio():

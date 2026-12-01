@@ -44,7 +44,8 @@ def ejecutar(territorio: str, ejercicio: int, ics: list[Path] | None, escribir: 
     textos: list[tuple[str, str]] = []  # (nombre de fichero, contenido)
     if ics:
         for ruta in ics:
-            textos.append((ruta.name, ruta.read_text("utf-8")))
+            with open(ruta, encoding="utf-8", newline="") as f:  # bytes intactos: es la fuente oficial
+                textos.append((ruta.name, f.read()))
         referencia = f"{config['fuente_ics']['descripcion']} (ficheros {', '.join(r.name for r in ics)})"
     else:
         salida("Descargando el calendario oficial mes a mes (24 meses)…")
@@ -96,7 +97,8 @@ def ejecutar(territorio: str, ejercicio: int, ics: list[Path] | None, escribir: 
                                     "revisado_por": revisor or "PENDIENTE de revisión humana",
                                     "ficheros": [n for n, _ in textos]}
     for nombre, texto in textos:
-        (dir_paquete / nombre).write_text(texto, "utf-8")
+        with open(dir_paquete / nombre, "w", encoding="utf-8", newline="") as f:
+            f.write(texto)
     (dir_paquete / "paquete.json").write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", "utf-8")
     sellar(dir_paquete)
     cargar(dir_paquete)  # comprueba que el paquete sigue siendo válido

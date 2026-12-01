@@ -100,6 +100,7 @@ noviembre → 28-12.
 | 110 | Retenedores (no grandes empresas) | Trimestral | 25 días de abril, julio y octubre; 4T hasta el 31-1 | OF 631/2014 |
 | 111 | Retenedores con volumen > 6.010.121,04 € | Mensual | 25 días del mes siguiente; julio hasta el 25-9; diciembre hasta el 31-1 | OF 631/2014 |
 | 115 | Arrendamientos de inmuebles urbanos | Trimestral (mensual si > 6.010.121,04 €) | Como 110/111 | OF 662/2014 |
+| 349 | Operaciones intracomunitarias | Mensual; trimestral si ≤ 50.000 € en el trimestre y los 4 anteriores | 25 días del mes siguiente; julio hasta el 25-9; diciembre/4T: 31 primeros días de enero | OF 126/2020 |
 | 190 / 180 | Resúmenes anuales de retenciones | Anual | 1 al 31 de enero | OF 586/2023 / OF 677/2014 |
 | 200 | Impuesto sobre Sociedades | Anual | 25 días naturales tras los 6 meses posteriores al cierre | OF 259/2026 |
 | 202 | Solo entidades que tributan conjuntamente al Estado y a la Diputación | — | Plazos de la AEAT | OF 533/2016 |

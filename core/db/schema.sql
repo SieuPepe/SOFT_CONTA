@@ -1,4 +1,4 @@
--- Esquema de la base de datos local (SQLite). Versión 4.
+-- Esquema de la base de datos local (SQLite). Versión 5.
 -- Solo se AÑADEN tablas con IF NOT EXISTS: una base de datos antigua se actualiza al abrirla.
 -- Importes en céntimos (INTEGER). Fechas en ISO 8601 (TEXT, AAAA-MM-DD).
 -- Las tablas de negocio tienen trazabilidad automática (ver core/audit):
@@ -83,6 +83,9 @@ CREATE TABLE IF NOT EXISTS perfiles_fiscales (
     sii INTEGER NOT NULL CHECK (sii IN (0, 1)),
     -- Volumen de operaciones del año anterior por encima del umbral del territorio (v4)
     gran_empresa INTEGER NOT NULL DEFAULT 0 CHECK (gran_empresa IN (0, 1)),
+    -- v5: operaciones intracomunitarias (modelo 349) y si se declaran mensualmente
+    operaciones_intracomunitarias INTEGER NOT NULL DEFAULT 0 CHECK (operaciones_intracomunitarias IN (0, 1)),
+    intracomunitarias_mensual INTEGER NOT NULL DEFAULT 0 CHECK (intracomunitarias_mensual IN (0, 1)),
     UNIQUE (empresa_id, ejercicio)
 );
 
@@ -226,6 +229,7 @@ CREATE TABLE IF NOT EXISTS lineas_iva (
     tipo_iva INTEGER NOT NULL DEFAULT 0,  -- centésimas de punto: 2100 = 21 %
     cuota INTEGER NOT NULL DEFAULT 0,
     deducible INTEGER NOT NULL DEFAULT 1 CHECK (deducible IN (0, 1)),
+    naturaleza TEXT CHECK (naturaleza IN ('bienes', 'servicios')),   -- v5: obligatoria en operaciones intracomunitarias
     UNIQUE (factura_id, orden)
 );
 

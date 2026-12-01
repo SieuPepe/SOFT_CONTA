@@ -64,4 +64,6 @@ def test_migracion_anade_columna_a_base_antigua(tmp_path):
     conn = conectar(ruta)
     columnas = {f[1] for f in conn.execute("PRAGMA table_info(perfiles_fiscales)")}
     assert "gran_empresa" in columnas
-    assert conn.execute("SELECT valor FROM meta WHERE clave = 'version_esquema'").fetchone()[0] == "4"
+    from core.db import VERSION_ESQUEMA
+
+    assert conn.execute("SELECT valor FROM meta WHERE clave = 'version_esquema'").fetchone()[0] == str(VERSION_ESQUEMA)

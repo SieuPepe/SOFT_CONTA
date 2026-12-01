@@ -48,7 +48,8 @@ número, NIF, total y retención. Columnas obligatorias:
 | serie | numero | fecha | nif | nombre | clave | base | tipo_iva | cuota | total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-Opcionales: `pais` (ES por defecto), `deducible` (sí/no), `contrapartida`
+Opcionales: `pais` (ES por defecto), `deducible` (sí/no), `naturaleza` (`bienes` o `servicios`;
+**obligatoria en operaciones intracomunitarias**, para el modelo 349), `contrapartida`
 (subcuenta de gasto o ingreso), `vencimiento`, `rectificativa` (sí/no),
 `ret_clave` (`actividades_economicas` o `arrendamiento`), `ret_base`, `ret_tipo`, `ret_cuota`.
 
