@@ -127,3 +127,24 @@ def test_foto_ilegible_no_se_lee():
     texto, _ = lector_pdf.extraer(imagen)
     with pytest.raises(ErrorLectura):
         lector_pdf.interpretar(texto, EMPRESA, TIPOS, {}, {}, True)
+
+
+def test_accion_leer_facturas_emitida_pdf_ticketbai(tmp_path, conn, servicio, admin, empresa):
+    """El PDF de TicketBAI de la propia empresa se registra como EMITIDA, se revisa y se contabiliza."""
+    from tests.regression.test_regresiones import _factura_ticketbai_con_formularios
+
+    servicio.ejecutar_confirmado(admin, "crear_subcuenta", {"empresa": empresa, "codigo": "7050001", "nombre": "Servicios"})
+    ruta = tmp_path / "emitidas.zip"
+    with zipfile.ZipFile(ruta, "w") as z:
+        z.writestr("TB-2026-F_6.pdf", _factura_ticketbai_con_formularios(emisor=EMPRESA))
+    p = servicio.proponer(admin, "leer_facturas", {"empresa": empresa, "fichero": str(ruta)})
+    assert "TB-2026-F 6 de Clienta Pruebas Sa (B95758389)" in "\n".join(p.resumen)
+    servicio.confirmar(admin, p.token)
+    f = conn.execute("SELECT id, tipo, estado, total FROM facturas").fetchone()
+    assert (f["tipo"], f["estado"], f["total"]) == ("emitida", "revisar", 2178000)
+    servicio.ejecutar_confirmado(admin, "revisar_factura", {"empresa": empresa, "factura": f["id"], "contrapartida": "7050001"})
+    servicio.ejecutar_confirmado(admin, "contabilizar_facturas", {"empresa": empresa})
+    assert conn.execute("SELECT estado FROM facturas").fetchone()["estado"] == "contabilizada"
+    # repetir la carga no la duplica
+    p = servicio.proponer(admin, "leer_facturas", {"empresa": empresa, "fichero": str(ruta)})
+    assert "ya estaban registradas" in "\n".join(p.resumen)

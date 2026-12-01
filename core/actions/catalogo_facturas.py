@@ -257,16 +257,19 @@ def _v_leer_pdf(ctx: Contexto, p: dict) -> Plan:
         except LookupError:
             continue
     terceros = {f["nif"]: {"nombre": f["nombre"], "contrapartida": f["contrapartida_gasto"],
+                           "contrapartida_ingreso": f["contrapartida_ingreso"],
                            "clave_retencion": f["clave_retencion"]} for f in ctx.conn.execute(
-        """SELECT t.nif, t.nombre, t.contrapartida_gasto,
+        """SELECT t.nif, t.nombre, t.contrapartida_gasto, t.contrapartida_ingreso,
                   (SELECT r.clave FROM retenciones r JOIN facturas f ON f.id = r.factura_id
                    WHERE f.tercero_id = t.id AND f.estado != 'revisar' ORDER BY f.id DESC LIMIT 1) AS clave_retencion
            FROM terceros t WHERE t.empresa_id = ? AND t.pais = 'ES'""", (p["empresa"],))}
     formas: dict[str, set[str]] = {}
     for f in ctx.conn.execute(
-            """SELECT t.nif, f.numero FROM facturas f JOIN terceros t ON t.id = f.tercero_id
-               WHERE f.empresa_id = ? AND f.tipo = 'recibida' AND f.estado != 'revisar'""", (p["empresa"],)):
-        formas.setdefault(f["nif"], set()).add(lector_pdf.forma(f["numero"]))
+            """SELECT t.nif, f.tipo, f.numero FROM facturas f JOIN terceros t ON t.id = f.tercero_id
+               WHERE f.empresa_id = ? AND f.estado != 'revisar'""", (p["empresa"],)):
+        # las emitidas, con el NIF de la empresa: su numeración es la misma para todos los clientes
+        clave = empresa["nif"] if f["tipo"] == "emitida" else f["nif"]
+        formas.setdefault(clave, set()).add(lector_pdf.forma(f["numero"]))
     nuevas, no_leidas, duplicadas = [], [], []
     for nombre, contenido in _ficheros_pdf(p["fichero"]):
         huella = hashlib.sha256(contenido).hexdigest()[:16]
@@ -308,12 +311,14 @@ def _v_leer_pdf(ctx: Contexto, p: dict) -> Plan:
 
 registrar(Accion(
     "leer_facturas", "Leer facturas (PDF o foto)",
-    "Lee facturas recibidas en PDF, PDF escaneado o foto (una o un ZIP con varias) con el lector propio del programa "
-    "y OCR local, sin servicios externos. Lo dudoso, lo leído por OCR y la primera factura de cada proveedor quedan "
-    "para revisar.",
+    "Lee facturas en PDF, PDF escaneado o foto (una o un ZIP con varias) con el lector propio del programa "
+    "y OCR local, sin servicios externos. Son recibidas, salvo las que llevan el código TicketBAI de la propia "
+    "empresa (el PDF de su programa de facturación), que se registran como emitidas. Lo dudoso, lo leído por OCR "
+    "y la primera factura de cada proveedor o cliente quedan para revisar.",
     "modificacion", "Facturas",
     (P_EMPRESA, Parametro("fichero", "fichero", "Fichero .pdf, .jpg, .png, .tif o .zip"),
-     Parametro("contrapartida", "texto", "Subcuenta de gasto si el proveedor no tiene una habitual", obligatorio=False)),
+     Parametro("contrapartida", "texto", "Subcuenta de gasto (o de ingreso, en las emitidas) si el proveedor o "
+               "cliente no tiene una habitual", obligatorio=False)),
     roles=ESCRITURA, validar=_v_leer_pdf, aplicar=_a_importar_facturas))
 
 

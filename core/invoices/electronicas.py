@@ -32,6 +32,10 @@ def leer_fichero(ruta: str, nif_empresa: str, clave_retencion: str = "actividade
                         raise ErrorFactura(f"{info.filename}: demasiado grande")
                     resultado += leer(z.read(info), nif_empresa, info.filename, clave_retencion)
         if not resultado:
+            pdf = [n for n in z.namelist() if n.lower().endswith((".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff"))]
+            if pdf:
+                raise ErrorFactura(f"El ZIP no contiene ficheros XML sino {len(pdf)} PDF o fotos: "
+                                   "cárgalo con la acción «leer_facturas» (lee también los PDF de TicketBAI)")
             raise ErrorFactura("El ZIP no contiene ficheros XML")
         return resultado
     return leer(p.read_bytes(), nif_empresa, p.name, clave_retencion)

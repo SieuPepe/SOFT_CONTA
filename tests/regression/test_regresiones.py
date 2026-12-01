@@ -176,3 +176,65 @@ def test_R009_ocr_en_windows_numero_con_n_comillas_y_finales_crlf():
     assert lector_pdf._numero(texto) == "A-2026/0153"
     for marca in ('n"', "n°", "nª", "n'", "nº", "no"):
         assert lector_pdf._numero(f"Factura {marca}: FV-77\n") == "FV-77"
+
+
+def _factura_ticketbai_con_formularios(emisor="B12345674", cliente="B95758389"):
+    from tests.pdf_util import pdf_con_formularios
+
+    etiquetas = [(300, 800, "Zenbakia / Numero"), (400, 800, ":"), (300, 788, "Jaulkipena / Emision"), (400, 788, ":"),
+                 (320, 750, "BEZEROA / CLIENTE"), (60, 600, "Oinarria / Base"), (200, 600, "BEZ %"),
+                 (300, 600, "BEZa / IVA"), (450, 600, "Guztira / Total"), (300, 540, "Zenbateko osoa / Importe total:")]
+    valores = [(405, 798, "TB-2026-F 6"), (405, 786, "02/07/2026"), (30, 760, emisor), (90, 760, "EMISORA PRUEBAS SL"),
+               (320, 738, cliente), (320, 726, "CLIENTA PRUEBAS SA"), (60, 585, "18.000,00 EUR"), (200, 585, "21%"),
+               (300, 585, "3.780,00"), (450, 585, "21.780,00 EUR"), (470, 538, "21.780,00 EUR"),
+               (60, 500, f"TBAI-{emisor}-020726-GYn2ekZ4rYFvw-120")]
+    return pdf_con_formularios(etiquetas, valores)
+
+
+def test_R010_pdf_ticketbai_con_datos_en_formularios_internos():
+    """Los PDF de FakturaBAI ponen cada dato en un formulario interno: el lector solo veía las etiquetas."""
+    from core.invoices import lector_pdf
+
+    texto = lector_pdf.extraer_texto(_factura_ticketbai_con_formularios())
+    assert "TB-2026-F 6" in texto and "21.780,00" in texto
+    # recibida (la empresa es la clienta)
+    d = lector_pdf.interpretar(texto, "B95758389", {400, 1000, 2100}, {}, {}).datos
+    assert (d.tipo, d.nif, d.numero, d.total) == ("recibida", "B12345674", "TB-2026-F 6", 2178000)
+    assert [(l.base, l.tipo_iva, l.cuota) for l in d.lineas] == [(1800000, 2100, 378000)]
+    assert d.nombre == "Emisora Pruebas Sl"
+
+
+def test_R011_pdf_ticketbai_de_la_propia_empresa_es_emitida():
+    """El PDF que genera el programa TicketBAI de la empresa lleva su código TicketBAI: es una factura emitida."""
+    from core.invoices import lector_pdf
+
+    texto = lector_pdf.extraer_texto(_factura_ticketbai_con_formularios())
+    l = lector_pdf.interpretar(texto, "B12345674", {400, 1000, 2100}, {}, {})
+    d = l.datos
+    assert (d.tipo, d.nif, d.nombre, d.numero, d.fecha_expedicion.isoformat(), d.total) == \
+        ("emitida", "B95758389", "Clienta Pruebas Sa", "TB-2026-F 6", "2026-07-02", 2178000)
+    assert any("cliente" in m for m in l.motivos)
+    # la numeración habitual de las emitidas se comprueba con el NIF de la empresa
+    l = lector_pdf.interpretar(texto, "B12345674", {400, 1000, 2100}, {}, {"B12345674": {"AA-9999"}})
+    assert any("forma habitual de las facturas emitidas" in m for m in l.motivos)
+
+
+def test_R011_zip_de_pdf_en_importar_electronicas_indica_leer_facturas(tmp_path):
+    import zipfile
+
+    from core.invoices import ErrorFactura, electronicas
+
+    ruta = tmp_path / "emitidas.zip"
+    with zipfile.ZipFile(ruta, "w") as z:
+        z.writestr("f1.pdf", _factura_ticketbai_con_formularios())
+    with pytest.raises(ErrorFactura, match="leer_facturas"):
+        electronicas.leer_fichero(str(ruta), "B12345674")
+
+
+def test_R012_nombre_del_proveedor_sin_registro_mercantil_ni_contacto():
+    """Con facturas reales el nombre salía como «Ikea Ibérica Sa Registro Mercantil…» o «E-Mail: …»."""
+    from core.invoices.lector_pdf import _limpiar_nombre
+
+    assert _limpiar_nombre("IKEA IBÉRICA SA Registro Mercantil de Madrid Tomo 6.867") == "Ikea Ibérica Sa"
+    assert _limpiar_nombre("E-Mail: x@y.com Teléfono: +34 600 000 000") == ""
+    assert _limpiar_nombre("TALLERES GÓMEZ, S.L.   CIF: B-95758389") == "Talleres Gómez, S.L."

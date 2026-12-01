@@ -124,11 +124,17 @@ vendedor es la empresa; recibida si lo es el comprador. Un fichero puede traer v
 ## Facturas en PDF o foto (lector propio)
 
 Acción `leer_facturas` (empresa, fichero `.pdf`, `.jpg`, `.png`, `.tif` o `.zip`, contrapartida opcional).
-Lee facturas **recibidas** en PDF con texto, PDF escaneado o foto (OCR local con Tesseract), en castellano, euskera o inglés, sin servicios externos ni IA:
+Lee facturas en PDF con texto, PDF escaneado o foto (OCR local con Tesseract), en castellano, euskera o inglés, sin servicios externos ni IA:
+
+- **Recibidas** por defecto.
+- **Emitidas**: el PDF que genera el programa TicketBAI de la propia empresa (lleva impreso su código
+  TicketBAI, `TBAI-<NIF de la empresa>-…`). Así se cargan las emitidas cuando ese programa no exporta
+  el XML. El cliente es el otro NIF de la factura; la primera de cada cliente va a revisión.
+- PDF cuyos datos están en formularios internos (así los genera, por ejemplo, FakturaBAI): se leen igual.
 
 - NIF del proveedor (solo NIF con dígito de control válido; distinto del de la empresa). Si el PDF
   trae impreso el código TicketBAI, se contrastan NIF y fecha.
-- Número y fecha de factura por sus etiquetas («Factura nº», «Faktura zk.», «Invoice No.», «Fecha»,
+- Número y fecha de factura por sus etiquetas («Factura nº», «Zenbakia / Número», «Faktura zk.», «Invoice No.», «Fecha»,
   «Data», «Date»…); la fecha de vencimiento si aparece.
 - Importes: se acepta solo una combinación de bases y cuotas que cuadre con los tipos de IVA del
   paquete normativo y con el total (bases + cuotas − retención = total). Si no cuadra, no se lee.
