@@ -450,7 +450,7 @@ def _v_perfil(ctx: Contexto, p: dict) -> Plan:
             cambio = f" (antes: {antes})"
         resumen.append(f"  {k}: {texto}{cambio}")
     resumen.append("  Condiciones de uso: pyme por debajo del umbral de «gran empresa», que tributa solo a su Hacienda "
-                   "Foral y exenta del modelo 347 (el programa no lo genera)")
+                   "Foral y no obligada a presentar los modelos 347 ni 349 (el programa no los genera)")
     return Plan(resumen, limpio, p["empresa"])
 
 

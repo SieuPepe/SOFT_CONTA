@@ -24,6 +24,9 @@ from core.money import ImporteInvalido, a_centimos, formatear
 
 registrar = CATALOGO.registrar
 
+AVISO_349 = ("operación intracomunitaria: obliga a presentar el modelo 349, que este programa no genera "
+             "(condición de uso, SPEC §3)")
+
 P_TIPO = Parametro("tipo", "opcion", "recibida o emitida", opciones=fac.TIPOS)
 P_FACTURA = Parametro("factura", "entero", "Número interno de la factura (ver listar_facturas)")
 
@@ -77,6 +80,8 @@ def _resumen_factura(fv: fac.FacturaValidada) -> list[str]:
     for r in d.retenciones:
         lineas.append(f"  Retención {r.clave}: {formatear(r.tipo)} % de {formatear(r.base)} = {formatear(r.cuota)}")
     lineas.append(f"  Cuenta de {'gasto' if d.tipo == 'recibida' else 'ingreso'}: {fv.contrapartida or '(falta)'}")
+    if any(l.clave == "intracomunitaria" for l in d.lineas):
+        lineas.append(f"  AVISO: {AVISO_349}")
     if fv.motivos:
         lineas.append("  QUEDARÁ PENDIENTE DE REVISIÓN:")
         lineas += [f"    - {m}" for m in fv.motivos]
@@ -140,6 +145,9 @@ def _v_importar_facturas(ctx: Contexto, p: dict) -> Plan:
     if duplicadas:
         resumen.append(f"  {len(duplicadas)} ya estaban registradas y se omiten: {', '.join(duplicadas[:20])}"
                        + (" …" if len(duplicadas) > 20 else ""))
+    intra = [fv.datos.referencia for fv in nuevas if any(l.clave == "intracomunitaria" for l in fv.datos.lineas)]
+    if intra:
+        resumen.append(f"  AVISO: {len(intra)} con {AVISO_349}: {', '.join(intra[:10])}" + (" …" if len(intra) > 10 else ""))
     for fv in revisar:
         resumen.append(f"  Revisar {fv.datos.referencia} ({fv.datos.nombre}): {'; '.join(fv.motivos)}")
     return Plan(resumen, nuevas, p["empresa"])
