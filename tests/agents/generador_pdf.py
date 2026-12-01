@@ -184,7 +184,8 @@ def _leer(s, u, e, facturas, nif_empresa, rnd, ocr=False):
             for k, f in enumerate(facturas):
                 contenido = _documento(f, nif_empresa, rnd, ocr)
                 f.huella = hashlib.sha256(contenido).hexdigest()[:16]  # para localizar lo registrado desde este PDF
-                z.writestr(f"f{k}.{'jpg' if contenido[:2] == b'\xff\xd8' else 'pdf'}", contenido)
+                extension = "jpg" if contenido[:2] == b"\xff\xd8" else "pdf"
+                z.writestr(f"f{k}.{extension}", contenido)
         ruta.write_bytes(buffer.getvalue())
         try:
             s.ejecutar_confirmado(u, "leer_facturas", {"empresa": e, "fichero": str(ruta), "contrapartida": "6000001"})

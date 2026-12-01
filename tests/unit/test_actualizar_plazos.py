@@ -84,8 +84,9 @@ def territorio(tmp_path):
     for f in (base / "gipuzkoa" / "2026").glob("*.ics"):
         f.unlink()
     a, b = tmp_path / "a.ics", tmp_path / "b.ics"
-    a.write_text(ics([e for e in EVENTOS if e[0] < "2027"]), "utf-8")
-    b.write_text(ics([e for e in EVENTOS if e[0] >= "2027"]), "utf-8")
+    # newline="": los .ics ya traen \r\n; en Windows write_text los convertiría en \r\r\n
+    a.write_text(ics([e for e in EVENTOS if e[0] < "2027"]), "utf-8", newline="")
+    b.write_text(ics([e for e in EVENTOS if e[0] >= "2027"]), "utf-8", newline="")
     return base, [a, b]
 
 
