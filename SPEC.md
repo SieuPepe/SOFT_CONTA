@@ -8,7 +8,7 @@ Especificación de producto y técnica para el desarrollo. Fuente: documento de 
 
 Programa de escritorio **local, ligero y económico** de gestión contable, fiscal, laboral y societaria para **sociedades mercantiles** con domicilio fiscal en **Gipuzkoa** (autónomos: posible ampliación futura). Objetivo: que la empresa que lo use **no necesite gestoría**.
 
-**Alcance: pymes.** Empresas cuyo volumen de operaciones del año anterior **no supera el umbral de «gran empresa» de su territorio** (en Gipuzkoa, 6.010.121,04 €) y que **tributan solo a su Hacienda Foral** (sin tributación conjunta con el Estado). El diseño es **genérico**: el umbral y la normativa de cada territorio son datos del paquete normativo, no se programan a fuego (P7); los modelos propios de grandes empresas se describen en el paquete, pero el programa no admite perfiles fuera de este alcance.
+**Alcance: pymes.** Empresas cuyo volumen de operaciones del año anterior **no supera el umbral de «gran empresa» de su territorio** (en Gipuzkoa, 6.010.121,04 €) que **tributan solo a su Hacienda Foral** (sin tributación conjunta con el Estado) y que están **exentas del modelo 347**. El diseño es **genérico**: el umbral y la normativa de cada territorio son datos del paquete normativo, no se programan a fuego (P7); los modelos propios de grandes empresas se describen en el paquete, pero el programa no admite perfiles fuera de este alcance.
 
 - Se instala con **un único paquete**: programa + base de datos + modelo de IA.
 - Los datos contables **nunca salen del equipo del cliente**.
@@ -55,6 +55,7 @@ Toda decisión de implementación debe respetarlos. Si una tarea entra en confli
 - SaaS / alojamiento de datos contables de clientes.
 - **Grandes empresas**: volumen de operaciones por encima del umbral del territorio (en Gipuzkoa, 6.010.121,04 €), con sus obligaciones mensuales (IVA 320, retenciones 111 y 115 mensuales; desde 2027, 303 mensual) y el SII obligatorio.
 - **Tributación conjunta** con el Estado y pagos fraccionados del Impuesto sobre Sociedades (modelo 202).
+- **Empresas obligadas a presentar el modelo 347** (operaciones con terceros): es condición de uso estar exenta; el programa no lo genera.
 
 ---
 
@@ -220,7 +221,7 @@ Contenido inicial del paquete normativo. **Verificar cada dato contra fuentes of
 | Libros IVA | Sin libro consolidado tipo LROE (eso es Bizkaia) | Libros propios; SII opcional |
 | IVA | **2026**: 300 trimestral (1T–3T; el 4T se liquida en el 390) (el 320 mensual de grandes empresas queda fuera de alcance, §3). **Desde 2027**: 303 trimestral; el 4T, en los 31 primeros días de enero (Orden Foral 418/2026). 390 anual (31 primeros días de enero) | Desde libros |
 | Retenciones | 110 trimestral (trabajo, actividades económicas y premios); 115 trimestral (arrendamientos); resúmenes anuales 190 y 180. (111 y 115 mensuales: grandes empresas, fuera de alcance) | Desde nóminas, profesionales, alquileres |
-| Operaciones con terceros | Con TicketBAI, exención de 347 y 349 en Gipuzkoa (**por confirmar**: la ficha oficial del 347 no la menciona; plazo: febrero) | Regla en paquete |
+| Operaciones con terceros | 347: condición de uso estar exenta (§3), no se genera. 349: pendiente de definir | 349: por definir |
 | Impuesto sobre Sociedades | Modelos forales 200 / 220 / 20G / 22G (OF 259/2026) | Desde cierre + ajustes |
 | Otros | 193 y 123; 232; censales; 720/721 | Según perfil |
 | Pagos a cuenta IS | Según la ficha oficial del 202, solo lo presentan las entidades que tributan conjuntamente al Estado y a la Diputación; las que solo tributan en Gipuzkoa no hacen pagos fraccionados | No aplica: tributación conjunta fuera de alcance (§3) |

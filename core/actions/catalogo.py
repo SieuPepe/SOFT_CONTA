@@ -449,7 +449,8 @@ def _v_perfil(ctx: Contexto, p: dict) -> Plan:
             antes = ("sí" if anterior[k] else "no") if isinstance(anterior[k], bool) else anterior[k]
             cambio = f" (antes: {antes})"
         resumen.append(f"  {k}: {texto}{cambio}")
-    resumen.append("  Alcance: pyme por debajo del umbral de «gran empresa» que tributa solo a su Hacienda Foral")
+    resumen.append("  Condiciones de uso: pyme por debajo del umbral de «gran empresa», que tributa solo a su Hacienda "
+                   "Foral y exenta del modelo 347 (el programa no lo genera)")
     return Plan(resumen, limpio, p["empresa"])
 
 

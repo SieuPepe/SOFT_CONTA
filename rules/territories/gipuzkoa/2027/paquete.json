@@ -940,9 +940,14 @@
       "unidad": "céntimos de euro (6.010.121,04 €): volumen de operaciones del año anterior",
       "tributacion": "exclusivamente foral (sin tributación conjunta con el Estado)",
       "fuente": {
-        "referencia": "Fichas oficiales de los modelos 110, 111 y 320 de la Hacienda Foral de Gipuzkoa (umbral de «gran empresa»), leídas el 2026-12-01; alcance del producto: SPEC.md §1 y §3",
+        "referencia": "Fichas oficiales de los modelos 110, 111 y 320 de la Hacienda Foral de Gipuzkoa (umbral de «gran empresa»), leídas el 2026-12-01; alcance del producto: SPEC.md §1 y §3 (condiciones de uso)",
         "verificacion": "verificado"
-      }
+      },
+      "condiciones_de_uso": [
+        "Volumen de operaciones no superior al umbral",
+        "Tributación solo foral",
+        "Exenta del modelo 347 (el programa no lo genera)"
+      ]
     }
   },
   "indice_normativo": [],
@@ -952,8 +957,8 @@
       "motivo": "Fuera del alcance del producto (pymes por debajo del umbral, solo tributación foral). Se describen en el paquete para que la normativa del territorio esté completa, pero el programa no admite perfiles de gran empresa."
     },
     {
-      "tema": "Modelo 347 y 349",
-      "motivo": "SPEC §10 indica exención con TicketBAI; la ficha oficial del 347 no lo menciona (plazo: febrero). Pendiente de confirmar antes de incluirlo."
+      "tema": "Modelo 349",
+      "motivo": "Pendiente de definir si el programa lo genera. El 347 queda fuera: es condición de uso estar exenta."
     },
     {
       "tema": "Modelos 220, 20G y 22G; 193, 123, 232, censales, 720 y 721",

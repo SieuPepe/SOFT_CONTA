@@ -27,8 +27,7 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
   trimestral y **111** mensual solo para grandes empresas. **Plazos cargados «pendientes
   de revisión humana»**: revisar y firmar con `admin.actualizar_plazos --revisado-por`.
 - **Pendiente**: casillas oficiales de los borradores; resumen anual del 390 (hoy el
-  borrador calcula la liquidación del último periodo); modelo 347 y exención con
-  TicketBAI (la ficha del 347 no la menciona); 390 de 2027 (con el 303 el 4T ya no va
+  borrador calcula la liquidación del último periodo); modelo 349; 390 de 2027 (con el 303 el 4T ya no va
   en el 390).
 - **Cuadro de cuentas PGC PyMEs** (`core/accounting/pgc_pymes.csv`): transcrito,
   pendiente de cotejar con el texto consolidado del BOE (RD 1515/2007 y RD 1/2021).
@@ -56,6 +55,7 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
 ## Alcance del producto (decidido 2026-12-01)
 
 Pymes por debajo del umbral de «gran empresa» de su territorio (Gipuzkoa: 6.010.121,04 €,
-tabla `alcance` del paquete normativo) y con tributación solo foral. Diseño genérico: el
+tabla `alcance` del paquete normativo), con tributación solo foral y exentas del modelo 347
+(condición de uso: el programa no genera el 347). Diseño genérico: el
 umbral es un dato del paquete; los modelos de grandes empresas (320, 111 y 115 mensuales)
 se describen en el paquete, pero `guardar_perfil_fiscal` rechaza los perfiles de gran empresa.
