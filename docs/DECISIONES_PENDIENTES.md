@@ -7,7 +7,7 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
 | Nombre del producto | Nombre provisional `soft-conta` en `pyproject.toml` |
 | Modelo de IA | `ai/__init__.py`: interfaz `ModeloLocal`; `SinModelo` por defecto. **Decidido (30/11/2026): se deja para el final del proyecto.** Mientras tanto el chat usa el intérprete por reglas (`ai/chat/interprete.py`) |
 | Formato de exportación TicketBAI del cliente | **Resuelto (2026-12-01)**: importación del XML TicketBAI oficial (`core/invoices/ticketbai.py`, acción `importar_facturas_electronicas`), válida para cualquier software TicketBAI y también para facturas recibidas |
-| Lector de facturas existente | M1 (Fase 1). `ai/extraction` vacío |
+| Lector de facturas existente | **Decidido (2026-12-01)**: no se reaprovecha (usa un agente de IA externo). Lector propio local y sin IA: `core/invoices/lector_pdf.py`, acción `leer_facturas_pdf`. Pendiente: OCR para fotos y PDF escaneados (Tesseract) |
 | Convenios colectivos | M7 (Fase 2) |
 | Frecuencia de repetición de avisos | M6 (Fase 1) |
 | Pagos a cuenta del IS en Gipuzkoa | **Cerrado (2026-12-01)**: el 202 solo es para entidades con tributación conjunta, que quedan fuera de alcance (SPEC §3). Ninguna empresa piloto tributa conjuntamente ni supera el umbral de gran empresa |

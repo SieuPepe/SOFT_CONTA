@@ -3,8 +3,8 @@ name = "soft-conta"
 version = "0.1.0"
 description = "Gestión económico-fiscal local para PyMEs (Fase 0: base)"
 requires-python = ">=3.11"
-# Fase 0 sin dependencias de ejecución: solo biblioteca estándar (P9: ligero).
-dependencies = []
+# Ligero (P9): solo pypdf (Python puro, sin dependencias) para leer el texto de las facturas en PDF.
+dependencies = ["pypdf>=4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

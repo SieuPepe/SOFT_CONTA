@@ -233,6 +233,88 @@ registrar(Accion(
     roles=ESCRITURA, validar=_v_importar_electronicas, aplicar=_a_importar_facturas))
 
 
+def _ficheros_pdf(ruta: str) -> list[tuple[str, bytes]]:
+    import zipfile
+
+    if Path(ruta).suffix.lower() == ".zip":
+        with zipfile.ZipFile(ruta) as z:
+            return [(i.filename, z.read(i)) for i in z.infolist()
+                    if not i.is_dir() and i.file_size < 30_000_000 and not i.filename.startswith("__MACOSX")]
+    return [(Path(ruta).name, Path(ruta).read_bytes())]
+
+
+def _v_leer_pdf(ctx: Contexto, p: dict) -> Plan:
+    import hashlib
+    from dataclasses import replace
+
+    from core.invoices import lector_pdf
+
+    empresa = cont.empresa(ctx.conn, p["empresa"])
+    tipos: set[int] = set()
+    for anio in (date.today().year - 1, date.today().year, date.today().year + 1):
+        try:
+            tipos |= set(ctx.motor.paquete(empresa["territorio"], anio).tablas.get("iva", {}).get("tipos_impositivos", []))
+        except LookupError:
+            continue
+    terceros = {f["nif"]: {"nombre": f["nombre"], "contrapartida": f["contrapartida_gasto"],
+                           "clave_retencion": f["clave_retencion"]} for f in ctx.conn.execute(
+        """SELECT t.nif, t.nombre, t.contrapartida_gasto,
+                  (SELECT r.clave FROM retenciones r JOIN facturas f ON f.id = r.factura_id
+                   WHERE f.tercero_id = t.id AND f.estado != 'revisar' ORDER BY f.id DESC LIMIT 1) AS clave_retencion
+           FROM terceros t WHERE t.empresa_id = ? AND t.pais = 'ES'""", (p["empresa"],))}
+    formas: dict[str, set[str]] = {}
+    for f in ctx.conn.execute(
+            """SELECT t.nif, f.numero FROM facturas f JOIN terceros t ON t.id = f.tercero_id
+               WHERE f.empresa_id = ? AND f.tipo = 'recibida' AND f.estado != 'revisar'""", (p["empresa"],)):
+        formas.setdefault(f["nif"], set()).add(lector_pdf.forma(f["numero"]))
+    nuevas, no_leidas, duplicadas = [], [], []
+    for nombre, contenido in _ficheros_pdf(p["fichero"]):
+        huella = hashlib.sha256(contenido).hexdigest()[:16]
+        try:
+            lectura = lector_pdf.interpretar(lector_pdf.extraer_texto(contenido), empresa["nif"], tipos, terceros, formas)
+        except fac.ErrorFactura as exc:
+            no_leidas.append(f"{nombre}: {exc}")
+            continue
+        d = replace(lectura.datos, origen=f"pdf:{huella}", documento=huella)
+        if d.contrapartida is None and p.get("contrapartida"):
+            d = replace(d, contrapartida=p["contrapartida"])
+        try:
+            fv = fac.validar_factura(ctx.conn, ctx.motor, p["empresa"], d)
+        except fac.FacturaDuplicada:
+            duplicadas.append(f"{nombre} ({d.referencia})")
+            continue
+        except fac.ErrorFactura as exc:
+            no_leidas.append(f"{nombre}: {exc}")
+            continue
+        motivos = tuple(fv.motivos) + tuple(m for m in lectura.motivos if m not in fv.motivos)
+        nuevas.append(fac.FacturaValidada(fv.datos, fv.nif, fv.tercero_id, fv.contrapartida, motivos))
+    if not nuevas and not duplicadas:
+        raise ErrorAccion("No se ha podido leer ninguna factura:\n  " + "\n  ".join(no_leidas))
+    revisar = [fv for fv in nuevas if fv.motivos]
+    resumen = [f"Leer facturas en PDF de {Path(p['fichero']).name}",
+               f"  {len(nuevas)} leídas: {len(nuevas) - len(revisar)} listas para contabilizar y {len(revisar)} para revisar",
+               f"  Total leído: {formatear(sum(fv.datos.total for fv in nuevas))}"]
+    for fv in nuevas:
+        resumen.append(f"  {fv.datos.referencia} de {fv.datos.nombre} ({fv.nif}), {fv.datos.fecha_expedicion.isoformat()}, "
+                       f"total {formatear(fv.datos.total)}" + (f" — REVISAR: {'; '.join(fv.motivos)}" if fv.motivos else ""))
+    if duplicadas:
+        resumen.append(f"  {len(duplicadas)} ya estaban registradas y se omiten: {', '.join(duplicadas[:10])}")
+    if no_leidas:
+        resumen.append(f"  {len(no_leidas)} no se han podido leer (regístralas a mano):")
+        resumen += [f"    - {x}" for x in no_leidas]
+    return Plan(resumen, nuevas, p["empresa"])
+
+
+registrar(Accion(
+    "leer_facturas_pdf", "Leer facturas en PDF",
+    "Lee facturas recibidas en PDF (una o un ZIP con varias) con el lector propio del programa, sin servicios externos. "
+    "Lo dudoso, y la primera factura de cada proveedor, quedan para revisar.",
+    "modificacion", "Facturas",
+    (P_EMPRESA, Parametro("fichero", "fichero", "Fichero .pdf o .zip con PDF"),
+     Parametro("contrapartida", "texto", "Subcuenta de gasto si el proveedor no tiene una habitual", obligatorio=False)),
+    roles=ESCRITURA, validar=_v_leer_pdf, aplicar=_a_importar_facturas))
+
+
 def _v_revisar(ctx: Contexto, p: dict) -> Plan:
     fac.factura(ctx.conn, p["factura"], p["empresa"])
     f, contrapartida = fac.validar_revision(ctx.conn, p["factura"], p.get("contrapartida"))

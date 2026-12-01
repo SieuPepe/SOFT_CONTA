@@ -4,8 +4,8 @@ Estado por módulo (SPEC §14, Fase 1):
 
 | Módulo | Estado |
 | --- | --- |
-| M1 Facturas recibidas | Registro manual e importación CSV, validación de NIF, duplicados, propuesta de cuenta (aprendida por proveedor), contabilización automática, lo dudoso a revisión. **Pendiente**: lectura de PDF/foto (OCR + modelo pequeño), QR TicketBAI, descarga de fuentes autorizadas — dependen de decisiones de SPEC §15 |
-| M2 Facturas emitidas | Importación CSV con formato propio. **Pendiente**: formato del software TicketBAI del cliente (SPEC §15) |
+| M1 Facturas recibidas | **Lector propio de PDF** (local, sin IA: NIF con dígito de control, número, fecha, código TicketBAI impreso, importes que deben cuadrar aritméticamente; castellano, euskera e inglés; la primera factura de cada proveedor y lo dudoso, a revisión), **XML TicketBAI y Facturae**, registro manual e importación CSV, validación de NIF, duplicados, propuesta de cuenta (aprendida por proveedor), contabilización automática, lo dudoso a revisión. **Pendiente**: fotos y PDF escaneados (OCR), lectura de la imagen del QR, descarga de fuentes autorizadas |
+| M2 Facturas emitidas | Importación de XML TicketBAI (cualquier software TicketBAI) y Facturae, y CSV propio |
 | M3 Contabilidad | Fase 0 + contabilización automática de facturas, bancos y liquidaciones |
 | M4 Bancos y tesorería | Norma 43 y CSV, conciliación automática prudente, reglas, conciliación manual, previsión de tesorería. **Pendiente**: PDF, PSD2 (más adelante), cobros/pagos parciales |
 | Libros IVA | Libro de facturas expedidas y recibidas |

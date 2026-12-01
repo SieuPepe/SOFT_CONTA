@@ -192,3 +192,18 @@ def test_detecta_importacion_facturae_erronea(monkeypatch):
     r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=2, facturas=0, empresas_avisos=0, empresas_chat=0,
                           empresas_ticketbai=0, empresas_facturae=15)
     assert r["areas"]["importacion_facturae"]["fallos"] > 0
+
+
+def test_detecta_lectura_pdf_erronea_que_llega_a_contabilidad(monkeypatch):
+    from core.invoices import lector_pdf
+
+    original = lector_pdf._numero
+
+    def ultima_cifra_mal(texto):  # error dañino: número mal leído pero con la forma habitual
+        n = original(texto)
+        return n[:-1] + str((int(n[-1]) + 1) % 10) if n and n[-1].isdigit() else n
+
+    monkeypatch.setattr(lector_pdf, "_numero", ultima_cifra_mal)
+    r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=4, facturas=0, empresas_avisos=0, empresas_chat=0,
+                          empresas_ticketbai=0, empresas_facturae=0, empresas_pdf=4)
+    assert r["areas"]["contabilizacion_facturas_pdf"]["fallos"] > 0

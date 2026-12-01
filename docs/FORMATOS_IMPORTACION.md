@@ -120,3 +120,20 @@ vendedor es la empresa; recibida si lo es el comprador. Un fichero puede traer v
   arrendamiento; se indica al importar (`clave_retencion`, por defecto actividades económicas).
 - Van a revisión: otros impuestos (IGIC, IPSI…), recargo de equivalencia, otra moneda, copias,
   recapitulativas y rectificaciones íntegras. No se comprueba la firma electrónica.
+
+## Facturas en PDF (lector propio)
+
+Acción `leer_facturas_pdf` (empresa, fichero `.pdf` o `.zip`, contrapartida opcional). Lee facturas
+**recibidas** en PDF con texto, en castellano, euskera o inglés, sin servicios externos ni IA:
+
+- NIF del proveedor (solo NIF con dígito de control válido; distinto del de la empresa). Si el PDF
+  trae impreso el código TicketBAI, se contrastan NIF y fecha.
+- Número y fecha de factura por sus etiquetas («Factura nº», «Faktura zk.», «Invoice No.», «Fecha»,
+  «Data», «Date»…); la fecha de vencimiento si aparece.
+- Importes: se acepta solo una combinación de bases y cuotas que cuadre con los tipos de IVA del
+  paquete normativo y con el total (bases + cuotas − retención = total). Si no cuadra, no se lee.
+- Siempre a revisión: la primera factura de cada proveedor, varias lecturas posibles, NIF de la
+  empresa ausente, número con forma distinta de la habitual del proveedor, retención cuyo tipo
+  (actividades/arrendamiento) no se conoce aún.
+- No se leen (se registran a mano): PDF escaneados y fotos (necesitan OCR, pendiente), PDF con
+  contraseña, facturas con operaciones exentas o no sujetas.

@@ -326,7 +326,7 @@ Límite superior con n casos sin fallos: `p_max ≈ 3/n` (cálculo exacto: Clopp
 - [ ] Nombre del producto.
 - [ ] Modelo de IA concreto (familia y tamaño dentro de 1,5–3 B).
 - [x] Formato de exportación del software TicketBAI del cliente (facturas emitidas): resuelto de forma genérica con el XML TicketBAI oficial (01/12/2026).
-- [ ] Qué parte del lector de facturas existente se reaprovecha.
+- [x] Qué parte del lector de facturas existente se reaprovecha: ninguna (usa un agente de IA externo, que no se quiere). Lector propio, local y determinista (01/12/2026); OCR de fotos y PDF escaneados, pendiente.
 - [ ] Convenios colectivos de las empresas piloto.
 - [ ] Frecuencia de repetición de avisos.
 - [x] Régimen foral de pagos a cuenta del Impuesto sobre Sociedades en Gipuzkoa (01/12/2026: el 202 solo para entidades que tributan conjuntamente al Estado y a la Diputación; fuera de alcance. Ninguna empresa piloto tributa conjuntamente ni supera el umbral de gran empresa).

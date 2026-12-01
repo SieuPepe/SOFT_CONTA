@@ -1,0 +1,99 @@
+"""Lector propio de facturas en PDF (sin servicios externos)."""
+
+import zipfile
+from datetime import date
+
+import pytest
+
+from core.invoices import lector_pdf
+from core.invoices.lector_pdf import ErrorLectura
+from tests.pdf_util import pdf
+
+EMPRESA = "B12345674"
+TIPOS = {400, 1000, 2100}
+
+
+def factura(*lineas):
+    y = 800
+    salida = []
+    for l in lineas:
+        salida.append((50, y, l))
+        y -= 15
+    return pdf(salida)
+
+
+BASICA = ("TALLERES GÓMEZ, S.L.   CIF: B-95758389", f"Cliente: Pruebas SL  NIF {EMPRESA}",
+          "Factura nº: A-2026/0153", "Fecha: 15/03/2026", "Pedido nº 4567 del 01/03/2026",
+          "Base imponible      IVA %      Cuota", "1.000,00      21,00 %      210,00",
+          "TOTAL FACTURA: 1.210,00 €", "Vencimiento: 15/04/2026", "Tel. 943 123 456")
+
+
+def leer(contenido, terceros=None, formas=None):
+    return lector_pdf.interpretar(lector_pdf.extraer_texto(contenido), EMPRESA, TIPOS, terceros or {}, formas or {})
+
+
+def test_lectura_basica():
+    l = leer(factura(*BASICA))
+    d = l.datos
+    assert (d.nif, d.numero, d.fecha_expedicion, d.total) == ("B95758389", "A-2026/0153", date(2026, 3, 15), 121000)
+    assert [(x.base, x.tipo_iva, x.cuota) for x in d.lineas] == [(100000, 2100, 21000)]
+    assert d.fecha_vencimiento == date(2026, 4, 15)
+    assert any("Primera factura" in m for m in l.motivos)
+
+
+def test_proveedor_conocido_y_forma_del_numero():
+    conocido = {"B95758389": {"nombre": "Talleres Gómez SL", "contrapartida": "6000001", "clave_retencion": None}}
+    l = leer(factura(*BASICA), conocido, {"B95758389": {"A-9999/9999"}})
+    assert l.motivos == [] and l.datos.nombre == "Talleres Gómez SL" and l.datos.contrapartida == "6000001"
+    l = leer(factura(*BASICA), conocido, {"B95758389": {"F99-999"}})
+    assert any("forma habitual" in m for m in l.motivos)
+
+
+def test_varios_tipos_y_retencion_en_euskera():
+    l = leer(factura("ITURRIA S.L.  IFZ / CIF: B-95758389", f"Bezeroa: {EMPRESA}", "Faktura zk. / Factura nº: FV 306",
+                     "Data / Fecha: 2026/03/15", "Zerga-oinarria   BEZ   Kuota", "500,00   21 %   105,00",
+                     "200,00   10 %   20,00", "Atxikipena / Retención IRPF 15 %   -105,00", "GUZTIRA / TOTAL: 720,00 €"))
+    d = l.datos
+    assert d.numero == "FV 306" and d.total == 72000
+    assert sorted((x.base, x.tipo_iva) for x in d.lineas) == [(20000, 1000), (50000, 2100)]
+    assert [(r.tipo, r.cuota) for r in d.retenciones] == [(1500, 10500)]
+
+
+def test_codigo_ticketbai_contrasta_nif_y_fecha():
+    l = leer(factura(*BASICA, "TBAI-B95758389-150326-1234567890123-123"))
+    assert not any("TicketBAI" in m for m in l.motivos)
+    l = leer(factura(*BASICA, "TBAI-B95758389-160326-1234567890123-123"))
+    assert any("TicketBAI" in m and "no coincide" in m for m in l.motivos)
+
+
+@pytest.mark.parametrize("cambio,mensaje", [
+    (("TOTAL FACTURA: 1.210,00 €", "TOTAL FACTURA: 1.210,50 €"), "cuadren"),
+    (("1.000,00      21,00 %      210,00", "1.000,00      21,00 %      211,00"), "cuadren"),
+    (("TALLERES GÓMEZ, S.L.   CIF: B-95758389", "TALLERES GÓMEZ, S.L.   CIF: B-95758388"), "NIF del proveedor"),
+    (("Factura nº: A-2026/0153", "Documento"), "número de factura"),
+])
+def test_lo_que_no_cuadra_no_se_lee(cambio, mensaje):
+    lineas = [l.replace(*cambio) for l in BASICA]
+    with pytest.raises(ErrorLectura, match=mensaje):
+        leer(factura(*lineas))
+
+
+def test_sin_texto_y_no_pdf():
+    with pytest.raises(ErrorLectura, match="OCR"):
+        lector_pdf.extraer_texto(pdf([(50, 800, "")]))
+    with pytest.raises(ErrorLectura, match="No es un PDF"):
+        lector_pdf.extraer_texto(b"\x89PNG....")
+
+
+def test_accion_leer_facturas_pdf(tmp_path, conn, servicio, admin, empresa):
+    servicio.ejecutar_confirmado(admin, "crear_subcuenta", {"empresa": empresa, "codigo": "6000001", "nombre": "x"})
+    ruta = tmp_path / "f.zip"
+    with zipfile.ZipFile(ruta, "w") as z:
+        z.writestr("buena.pdf", factura(*BASICA))
+        z.writestr("escaneada.pdf", pdf([(50, 800, "")]))
+    p = servicio.proponer(admin, "leer_facturas_pdf", {"empresa": empresa, "fichero": str(ruta), "contrapartida": "6000001"})
+    texto = "\n".join(p.resumen)
+    assert "1 leídas: 0 listas para contabilizar y 1 para revisar" in texto and "escaneada.pdf" in texto
+    servicio.confirmar(admin, p.token)
+    f = conn.execute("SELECT estado, origen, documento FROM facturas").fetchone()
+    assert f["estado"] == "revisar" and f["origen"].startswith("pdf:") and f["documento"]
