@@ -6,7 +6,7 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
 | --- | --- |
 | Nombre del producto | Nombre provisional `soft-conta` en `pyproject.toml` |
 | Modelo de IA | `ai/__init__.py`: interfaz `ModeloLocal`; `SinModelo` por defecto. **Decidido (30/11/2026): se deja para el final del proyecto.** Mientras tanto el chat usa el intérprete por reglas (`ai/chat/interprete.py`) |
-| Formato de exportación TicketBAI del cliente | M2 (Fase 1). Sin código aún |
+| Formato de exportación TicketBAI del cliente | **Resuelto (2026-12-01)**: importación del XML TicketBAI oficial (`core/invoices/ticketbai.py`, acción `importar_ticketbai`), válida para cualquier software TicketBAI y también para facturas recibidas |
 | Lector de facturas existente | M1 (Fase 1). `ai/extraction` vacío |
 | Convenios colectivos | M7 (Fase 2) |
 | Frecuencia de repetición de avisos | M6 (Fase 1) |

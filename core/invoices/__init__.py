@@ -38,6 +38,10 @@ CONFIG_POR_DEFECTO = {
 }
 
 
+# Destinatario no identificado de facturas simplificadas (ventas a consumidores finales).
+SIN_NIF = "SINIDENTIFICAR"
+
+
 class ErrorFactura(ErrorUsuario, ValueError):
     pass
 
@@ -86,6 +90,7 @@ class DatosFactura:
     contrapartida: str | None = None
     origen: str = "manual"
     documento: str | None = None
+    simplificada: bool = False   # factura simplificada (puede no identificar al destinatario)
 
     @property
     def referencia(self) -> str:
@@ -198,7 +203,8 @@ def validar_factura(conn, motor, empresa_id: int, d: DatosFactura) -> FacturaVal
     _comprobar_duplicado(conn, empresa_id, d, existente["id"] if existente else None)
 
     motivos: list[str] = []
-    if d.pais == "ES" and not nif_mod.validar(nif):
+    sin_identificar = d.simplificada and d.tipo == "emitida" and nif == SIN_NIF
+    if d.pais == "ES" and not sin_identificar and not nif_mod.validar(nif):
         motivos.append(f"NIF {nif} no válido")
 
     if any(l.clave == "intracomunitaria" for l in d.lineas):

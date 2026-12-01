@@ -86,3 +86,20 @@ NIF o nombre), o una regla de conciliación («COMISION» → 626…). Si una fa
 podría corresponder a más de un movimiento, no se asigna sola. Lo demás queda
 pendiente para `conciliar_movimiento`. Los cobros y pagos parciales aún no están
 disponibles.
+
+## Ficheros TicketBAI (XML oficial)
+
+Acción `importar_ticketbai` (empresa, fichero `.xml` o `.zip` con varios, contrapartida opcional).
+Lee el fichero de alta TicketBAI (esquema oficial 1.2, «urn:ticketbai:emision»), el mismo para
+cualquier software TicketBAI de Álava, Bizkaia o Gipuzkoa:
+
+- Si el **emisor** es la empresa → factura **emitida**; si la empresa es un **destinatario** →
+  factura **recibida** (proveedores con TicketBAI).
+- Desglose: S1 → sujeta; S2 → inversión del sujeto pasivo; E5 → entrega intracomunitaria (bienes);
+  E1–E4/E6 → exenta; no sujeta por reglas de localización en servicios a un cliente de otro Estado
+  de la UE → servicio intracomunitario (modelo 349); resto de no sujetas → no sujeta.
+- Facturas simplificadas sin destinatario → cliente «sin identificar».
+- Van a **revisión**: regímenes especiales (claves distintas de 01, 02, 07, 11, 12, 13), recargo de
+  equivalencia, rectificativas por sustitución, ventas por cuenta de terceros, destinatarios con
+  documento distinto del NIF-IVA, varios destinatarios.
+- No se comprueba la firma electrónica del fichero. Las ya registradas se omiten.

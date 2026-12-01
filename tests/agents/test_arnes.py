@@ -163,3 +163,17 @@ def test_detecta_chat_que_no_pide_confirmacion(monkeypatch):
     monkeypatch.setattr(Asistente, "_ejecutar", sin_confirmar)
     r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=3, facturas=0, empresas_avisos=0, empresas_chat=2)
     assert r["areas"]["acciones_chat"]["fallos"] > 0
+
+
+def test_detecta_importacion_ticketbai_erronea(monkeypatch):
+    from core.invoices import ticketbai
+
+    original = ticketbai.leer
+
+    def sin_e5(contenido, *a, **k):  # error: las entregas intracomunitarias (E5) como exentas normales
+        return original(contenido.replace(b"<CausaExencion>E5<", b"<CausaExencion>E1<"), *a, **k)
+
+    monkeypatch.setattr(ticketbai, "leer", sin_e5)
+    r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=2, facturas=0, empresas_avisos=0, empresas_chat=0,
+                          empresas_ticketbai=15)
+    assert r["areas"]["importacion_ticketbai"]["fallos"] > 0

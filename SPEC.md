@@ -157,7 +157,7 @@ Tres formas de trabajar sobre **las mismas funciones**: chat siempre visible, me
 ## 7. Integraciones externas
 
 ### 7.1 Facturas emitidas
-Importación desde el software TicketBAI del cliente. Formato por confirmar (decisión pendiente).
+Importación de los **ficheros XML TicketBAI** (esquema oficial 1.2, común a los tres territorios; Anexo I de Gipuzkoa): es el formato que genera cualquier software TicketBAI, así que no depende del programa de cada cliente. Sirve también para las facturas recibidas de proveedores con TicketBAI. Se admite además un CSV propio.
 
 ### 7.2 Consulta TicketBAI de facturas recibidas
 Sede electrónica de Gipuzkoa. Da datos (no PDF) de lo que los proveedores declaran. Consulta limitada por rangos de fechas. Confirmar si admite acceso automatizado.
@@ -325,7 +325,7 @@ Límite superior con n casos sin fallos: `p_max ≈ 3/n` (cálculo exacto: Clopp
 
 - [ ] Nombre del producto.
 - [ ] Modelo de IA concreto (familia y tamaño dentro de 1,5–3 B).
-- [ ] Formato de exportación del software TicketBAI del cliente (facturas emitidas).
+- [x] Formato de exportación del software TicketBAI del cliente (facturas emitidas): resuelto de forma genérica con el XML TicketBAI oficial (01/12/2026).
 - [ ] Qué parte del lector de facturas existente se reaprovecha.
 - [ ] Convenios colectivos de las empresas piloto.
 - [ ] Frecuencia de repetición de avisos.

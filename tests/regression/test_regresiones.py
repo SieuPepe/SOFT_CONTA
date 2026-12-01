@@ -143,3 +143,25 @@ def test_R007_calendario_oficial_cortado_en_200_eventos():
 
     assert all((h.year * 12 + h.month) - (d.year * 12 + d.month) == 1 for d, h in calendario.rango_descarga(2026))
     assert calendario.TOPE_EVENTOS == 200
+
+
+def test_R008_ticketbai_arrendamiento_clave_11_no_es_regimen_especial():
+    """2026-12-01, batería de agentes (importación TicketBAI).
+
+    Las facturas de alquiler de local con clave 11/12/13 (arrendamientos, Anexo I L9) se
+    mandaban a revisión como si fueran un régimen especial.
+    """
+    from core.invoices import ticketbai
+
+    for clave in ("11", "12", "13"):
+        x = f"""<T:TicketBai xmlns:T="urn:ticketbai:emision"><Cabecera><IDVersionTBAI>1.2</IDVersionTBAI></Cabecera>
+<Sujetos><Emisor><NIF>A58818501</NIF><ApellidosNombreRazonSocial>Arrendador SA</ApellidosNombreRazonSocial></Emisor>
+<Destinatarios><IDDestinatario><NIF>B12345674</NIF><ApellidosNombreRazonSocial>Pruebas SL</ApellidosNombreRazonSocial>
+</IDDestinatario></Destinatarios></Sujetos><Factura><CabeceraFactura><NumFactura>1</NumFactura>
+<FechaExpedicionFactura>01-03-2026</FechaExpedicionFactura><HoraExpedicionFactura>10:00:00</HoraExpedicionFactura>
+</CabeceraFactura><DatosFactura><DescripcionFactura>Alquiler</DescripcionFactura><ImporteTotalFactura>102.00</ImporteTotalFactura>
+<RetencionSoportada>19.00</RetencionSoportada><Claves><IDClave><ClaveRegimenIvaOpTrascendencia>{clave}</ClaveRegimenIvaOpTrascendencia>
+</IDClave></Claves></DatosFactura><TipoDesglose><DesgloseFactura><Sujeta><NoExenta><DetalleNoExenta><TipoNoExenta>S1</TipoNoExenta>
+<DesgloseIVA><DetalleIVA><BaseImponible>100.00</BaseImponible><TipoImpositivo>21.00</TipoImpositivo><CuotaImpuesto>21.00</CuotaImpuesto>
+</DetalleIVA></DesgloseIVA></DetalleNoExenta></NoExenta></Sujeta></DesgloseFactura></TipoDesglose></Factura></T:TicketBai>""".encode()
+        assert ticketbai.leer(x, "B12345674").motivos == []

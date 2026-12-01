@@ -177,6 +177,57 @@ registrar(Accion(
     roles=ESCRITURA, validar=_v_importar_facturas, aplicar=_a_importar_facturas))
 
 
+def _v_importar_ticketbai(ctx: Contexto, p: dict) -> Plan:
+    from dataclasses import replace
+
+    from core.invoices import ticketbai
+
+    empresa = cont.empresa(ctx.conn, p["empresa"])
+    huella = huella_fichero(p["fichero"])
+    leidas = ticketbai.leer_fichero(p["fichero"], empresa["nif"])
+    nuevas: list[fac.FacturaValidada] = []
+    duplicadas: list[str] = []
+    for f in leidas:
+        d = ticketbai.con_origen(f, huella)
+        if p.get("contrapartida") and d.contrapartida is None:
+            d = replace(d, contrapartida=p["contrapartida"])
+        try:
+            fv = fac.validar_factura(ctx.conn, ctx.motor, p["empresa"], d)
+        except fac.FacturaDuplicada:
+            duplicadas.append(d.referencia)
+            continue
+        except fac.ErrorFactura as exc:
+            raise ErrorAccion(f"{f.nombre}: {exc}") from exc
+        nuevas.append(fac.FacturaValidada(fv.datos, fv.nif, fv.tercero_id, fv.contrapartida,
+                                          tuple(fv.motivos) + tuple(f.motivos)))
+    revisar = [fv for fv in nuevas if fv.motivos]
+    emitidas = sum(1 for fv in nuevas if fv.datos.tipo == "emitida")
+    resumen = [
+        f"Importar ficheros TicketBAI de {Path(p['fichero']).name} (huella {huella})",
+        f"  {len(nuevas)} facturas nuevas ({emitidas} emitidas, {len(nuevas) - emitidas} recibidas): "
+        f"{len(nuevas) - len(revisar)} listas para contabilizar y {len(revisar)} para revisar",
+        f"  Total importado: {formatear(sum(fv.datos.total for fv in nuevas))}",
+    ]
+    if duplicadas:
+        resumen.append(f"  {len(duplicadas)} ya estaban registradas y se omiten: {', '.join(duplicadas[:20])}"
+                       + (" …" if len(duplicadas) > 20 else ""))
+    resumen += _aviso_perfil_intracomunitarias(ctx, p["empresa"], nuevas)
+    for fv in revisar:
+        resumen.append(f"  Revisar {fv.datos.referencia} ({fv.datos.nombre}): {'; '.join(fv.motivos)}")
+    return Plan(resumen, nuevas, p["empresa"])
+
+
+registrar(Accion(
+    "importar_ticketbai", "Importar facturas TicketBAI",
+    "Importa ficheros XML TicketBAI (uno o un ZIP con varios): emitidas si la empresa es el emisor, recibidas si es "
+    "el destinatario. Omite las ya registradas; lo no soportado queda para revisar.",
+    "modificacion", "Facturas",
+    (P_EMPRESA, Parametro("fichero", "fichero", "Fichero .xml o .zip con ficheros TicketBAI"),
+     Parametro("contrapartida", "texto", "Subcuenta de ingreso/gasto si el cliente o proveedor no tiene una habitual",
+               obligatorio=False)),
+    roles=ESCRITURA, validar=_v_importar_ticketbai, aplicar=_a_importar_facturas))
+
+
 def _v_revisar(ctx: Contexto, p: dict) -> Plan:
     fac.factura(ctx.conn, p["factura"], p["empresa"])
     f, contrapartida = fac.validar_revision(ctx.conn, p["factura"], p.get("contrapartida"))
