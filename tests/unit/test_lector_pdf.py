@@ -105,7 +105,7 @@ import random as _random
 
 from tests import ocr_util
 
-necesita_ocr = pytest.mark.skipif(not ocr_util.disponible(), reason="Tesseract, pdftoppm o Pillow no instalados")
+necesita_ocr = pytest.mark.skipif(not ocr_util.disponible(), reason="Tesseract (con español), pdftoppm (Poppler) o Pillow no instalados")
 
 
 @necesita_ocr

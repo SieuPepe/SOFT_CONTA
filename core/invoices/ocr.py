@@ -51,10 +51,19 @@ def tesseract() -> str:
                           "con los idiomas español, euskera e inglés")
 
 
+def carpeta_idiomas() -> str | None:
+    """Carpeta de idiomas del programa: SOFT_CONTA_TESSDATA o, si no está, la que deja installer/preparar_pc.ps1
+    (%LOCALAPPDATA%\\SOFT_CONTA\\tessdata), para no depender de abrir una ventana nueva tras instalar."""
+    candidatos = [os.environ.get("SOFT_CONTA_TESSDATA")]
+    if os.environ.get("LOCALAPPDATA"):
+        candidatos.append(str(Path(os.environ["LOCALAPPDATA"]) / "SOFT_CONTA" / "tessdata"))
+    return next((c for c in candidatos if c and (Path(c) / "spa.traineddata").is_file()), None)
+
+
 def _orden() -> list[str]:
-    """Tesseract y, si se ha indicado, la carpeta de idiomas del programa."""
-    carpeta = os.environ.get("SOFT_CONTA_TESSDATA")
-    return [tesseract(), "--tessdata-dir", carpeta] if carpeta and Path(carpeta).is_dir() else [tesseract()]
+    """Tesseract y, si existe, la carpeta de idiomas del programa."""
+    carpeta = carpeta_idiomas()
+    return [tesseract(), "--tessdata-dir", carpeta] if carpeta else [tesseract()]
 
 
 @lru_cache(maxsize=1)
