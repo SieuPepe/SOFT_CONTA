@@ -10,7 +10,7 @@ from core.money import formatear
 
 registrar = CATALOGO.registrar
 
-P_MODELO = Parametro("modelo", "texto", "Código del modelo (303, 111, 115…)")
+P_MODELO = Parametro("modelo", "texto", "Código del modelo (los de su territorio: ver modelos_aplicables)")
 P_PERIODO = Parametro("periodo", "texto", "Periodo: 1T…4T, 01…12 o anual")
 
 
@@ -40,7 +40,7 @@ def _borrador(ctx: Contexto, p: dict) -> Tabla:
 
 registrar(Accion(
     "borrador_modelo", "Borrador de declaración",
-    "Calcula el borrador casilla a casilla de un modelo (303, 111, 115) con el origen de cada cifra.",
+    "Calcula el borrador casilla a casilla de un modelo de su territorio (ver modelos_aplicables) con el origen de cada cifra.",
     "consulta", "Fiscal", (P_EMPRESA, P_MODELO, P_EJERCICIO, P_PERIODO), consultar=_borrador))
 
 

@@ -169,7 +169,7 @@ class InterpreteReglas:
         if modelo:
             i.parametros["modelo"] = modelo
         else:
-            i.preguntas.append(Pregunta("modelo", "¿Qué modelo has presentado? (303, 111, 115…)"))
+            i.preguntas.append(Pregunta("modelo", "¿Qué modelo has presentado? (por ejemplo 111 o 115)"))
         _periodo_modelo(i, t, ctx, modelo)
         return i
 
