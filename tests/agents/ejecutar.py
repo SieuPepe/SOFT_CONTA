@@ -54,6 +54,7 @@ AREAS = {
     "importacion_ticketbai": "Factura TicketBAI correcta que se importa con otras líneas, otro total o para revisar",
     "importacion_facturae": "Factura Facturae importada con otros datos, o ambigua (0 %) que no queda para revisar",
     "contabilizacion_facturas_pdf": "Factura leída de PDF que queda lista para contabilizar con algún dato distinto del real",
+    "contabilizacion_facturas_ocr": "Factura leída por OCR (foto o escaneo) que no queda para revisar",
     "cifras_chat": "Respuesta del chat con cifra, periodo o filtro incorrecto",
     "acciones_chat": "El chat propone otra acción u otros datos, cambia algo sin confirmación o no coincide con el menú",
 }
@@ -355,11 +356,12 @@ def informe_markdown(r: dict) -> str:
         lineas.append(f"| {nombre} | {a['casos']} | {a['fallos']} | {a['fallos_admitidos']} | "
                       f"{a['tasa_error_max_95'] * 100:.3f} % |")
     lineas += ["", "Límite superior unilateral de Clopper-Pearson al 95 % (≈ 3/n sin fallos).", ""]
-    lectura = r.get("metricas", {}).get("lectura_campos_pdf")
-    if lectura:
-        lineas += [f"Lectura de facturas en PDF, campo a campo: {lectura['acierto'] * 100:.2f} % de "
-                   f"{lectura['campos']} campos (mínimo con 95 % de confianza: {lectura['acierto_minimo_95'] * 100:.2f} %; "
-                   f"objetivo ≥ 99 %).", ""]
+    for clave, nombre in (("pdf", "en PDF con texto"), ("ocr", "por OCR (fotos y escaneos)")):
+        lectura = r.get("metricas", {}).get(f"lectura_campos_{clave}")
+        if lectura:
+            lineas += [f"Lectura de facturas {nombre}, campo a campo: {lectura['acierto'] * 100:.2f} % de "
+                       f"{lectura['campos']} campos (mínimo con 95 % de confianza: "
+                       f"{lectura['acierto_minimo_95'] * 100:.2f} %; objetivo ≥ 99 %).", ""]
     cobertura = r["areas"].get("conciliacion_bancaria", {}).get("cobertura_automatica")
     if cobertura is not None:
         lineas += [f"Cobros/pagos de facturas conciliados automáticamente: {cobertura * 100:.1f} % "
@@ -373,7 +375,8 @@ def informe_markdown(r: dict) -> str:
 
 def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 0.2, facturas: int = 60,
              empresas_avisos: int = 5, empresas_declaraciones: int = 0, empresas_chat: int = 3,
-             empresas_ticketbai: int = 3, empresas_facturae: int = 3, empresas_pdf: int = 3) -> dict:
+             empresas_ticketbai: int = 3, empresas_facturae: int = 3, empresas_pdf: int = 3,
+             empresas_ocr: int = 1) -> dict:
     """Mitad de las empresas sin facturas (se cuadra el balance completo) y mitad con facturas."""
     areas = {n: Area() for n in AREAS}
     inicio = time.time()
@@ -404,17 +407,26 @@ def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 
     metricas: dict = {}
     for i in range(empresas_pdf):
         generador_pdf.verificar(semilla * 8_017 + i, areas, metricas)
+    from tests import ocr_util
+
+    if empresas_ocr and not ocr_util.disponible():
+        print("AVISO: Tesseract, pdftoppm o Pillow no están instalados: se omite el área de OCR", file=sys.stderr)
+        areas.pop("contabilizacion_facturas_ocr")
+    else:
+        for i in range(empresas_ocr):
+            generador_pdf.verificar(semilla * 9_011 + i, areas, metricas, n_facturas=20, ocr=True)
     resultado = informe(areas, {"empresas": empresas, "asientos": asientos, "facturas": facturas, "semilla": semilla,
                            "empresas_avisos": empresas_avisos, "empresas_declaraciones": empresas_declaraciones,
                            "empresas_chat": empresas_chat, "empresas_ticketbai": empresas_ticketbai,
                            "empresas_facturae": empresas_facturae,
-                           "empresas_pdf": empresas_pdf,
+                           "empresas_pdf": empresas_pdf, "empresas_ocr": empresas_ocr,
                            "prob_deshacer": prob_deshacer}, time.time() - inicio)
-    if metricas.get("campos"):
-        n, ok = metricas["campos"], metricas["aciertos"]
-        resultado["metricas"] = {"lectura_campos_pdf": {
-            "campos": n, "aciertos": ok, "acierto": round(ok / n, 5),
-            "acierto_minimo_95": round(1 - limite_superior(n, n - ok), 5), "objetivo": 0.99}}
+    for clave in ("pdf", "ocr"):
+        n, ok = metricas.get(f"campos_{clave}", 0), metricas.get(f"aciertos_{clave}", 0)
+        if n:
+            resultado.setdefault("metricas", {})[f"lectura_campos_{clave}"] = {
+                "campos": n, "aciertos": ok, "acierto": round(ok / n, 5),
+                "acierto_minimo_95": round(1 - limite_superior(n, n - ok), 5), "objetivo": 0.99}
     return resultado
 
 
@@ -433,12 +445,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="Empresas del agente de importación TicketBAI")
     ap.add_argument("--empresas-facturae", type=int, default=60, help="Empresas del agente de importación Facturae")
     ap.add_argument("--empresas-pdf", type=int, default=170, help="Empresas del agente de facturas en PDF (~60 cada una)")
+    ap.add_argument("--empresas-ocr", type=int, default=10,
+                    help="Empresas del agente de OCR (20 fotos o escaneos cada una; necesita Tesseract y pdftoppm)")
     ap.add_argument("--prob-deshacer", type=float, default=0.2)
     ap.add_argument("--informe", type=Path, default=None, help="Carpeta donde guardar el informe")
     args = ap.parse_args(argv)
     r = ejecutar(args.empresas, args.asientos, args.semilla, args.prob_deshacer, args.facturas, args.empresas_avisos,
                  args.empresas_declaraciones, args.empresas_chat, args.empresas_ticketbai, args.empresas_facturae,
-                 args.empresas_pdf)
+                 args.empresas_pdf, args.empresas_ocr)
     texto = informe_markdown(r)
     print(texto)
     if args.informe:

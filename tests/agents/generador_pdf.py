@@ -163,18 +163,31 @@ def _correcta(fila, lineas, rets, f: FacturaPDF) -> dict[str, bool]:
     }
 
 
-def _leer(s, u, e, facturas, nif_empresa, rnd):
+def _documento(f, nif_empresa, rnd, ocr: bool) -> bytes:
+    """PDF con texto o, en modo OCR, foto (JPEG) o PDF escaneado de esa misma factura."""
+    contenido = renderizar(f, nif_empresa, rnd)
+    if not ocr:
+        return contenido
+    from tests import ocr_util
+
+    if f.error == "ilegible":
+        contenido = renderizar(FacturaPDF(f.proveedor, f.numero, f.fecha, f.lineas, f.retencion, f.total), nif_empresa, rnd)
+    imagen = ocr_util.foto(ocr_util.rasterizar(contenido), rnd, "mala" if f.error == "ilegible" else "normal")
+    return imagen if rnd.random() < 0.5 else ocr_util.pdf_escaneado(imagen)
+
+
+def _leer(s, u, e, facturas, nif_empresa, rnd, ocr=False):
     with tempfile.TemporaryDirectory() as tmp:
         ruta = Path(tmp) / "pdf.zip"
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as z:
             for k, f in enumerate(facturas):
-                contenido = renderizar(f, nif_empresa, rnd)
+                contenido = _documento(f, nif_empresa, rnd, ocr)
                 f.huella = hashlib.sha256(contenido).hexdigest()[:16]  # para localizar lo registrado desde este PDF
-                z.writestr(f"f{k}.pdf", contenido)
+                z.writestr(f"f{k}.{'jpg' if contenido[:2] == b'\xff\xd8' else 'pdf'}", contenido)
         ruta.write_bytes(buffer.getvalue())
         try:
-            s.ejecutar_confirmado(u, "leer_facturas_pdf", {"empresa": e, "fichero": str(ruta), "contrapartida": "6000001"})
+            s.ejecutar_confirmado(u, "leer_facturas", {"empresa": e, "fichero": str(ruta), "contrapartida": "6000001"})
         except ErrorUsuario:
             pass  # ninguna legible
 
@@ -186,7 +199,8 @@ def _registrada(conn, f: FacturaPDF):
            JOIN terceros t ON t.id = f.tercero_id WHERE f.documento = ?""", (f.huella,)).fetchone()
 
 
-def verificar(semilla: int, areas, metricas: dict, n_facturas: int = 60) -> None:
+def verificar(semilla: int, areas, metricas: dict, n_facturas: int = 60, ocr: bool = False) -> None:
+    """``ocr``: las facturas se envían como fotos o PDF escaneados (más lento: menos facturas)."""
     rnd = random.Random(semilla)
     conn = conectar(":memory:")
     s = Servicio(conn)
@@ -205,16 +219,17 @@ def verificar(semilla: int, areas, metricas: dict, n_facturas: int = 60) -> None
     for f in resto:
         if rnd.random() < 0.15:
             f.error = rnd.choice(ERRORES)
-    area = areas["contabilizacion_facturas_pdf"]
+    area = areas["contabilizacion_facturas_ocr" if ocr else "contabilizacion_facturas_pdf"]
+    clave_metrica = "ocr" if ocr else "pdf"
 
     # 1) Primeras facturas de cada proveedor: deben quedar para revisar; la persona las revisa.
-    _leer(s, u, e, list(primeras.values()), nif_empresa, rnd)
+    _leer(s, u, e, list(primeras.values()), nif_empresa, rnd, ocr)
     for f in primeras.values():
         fila = _registrada(conn, f)
         if fila is None:
             continue  # no leída: la persona la registra a mano (no afecta al área)
         area.caso(fila["estado"] == "revisar", f"[{semilla}] primera factura de {f.proveedor.nombre} no quedó para revisar")
-        ok = _comprobar(conn, fila, f, metricas)
+        ok = _comprobar(conn, fila, f, metricas, clave_metrica)
         if all(ok.values()):
             s.ejecutar_confirmado(u, "revisar_factura", {"empresa": e, "factura": fila["id"]})
         else:  # la persona corrige: elimina la lectura y la registra bien a mano
@@ -222,14 +237,17 @@ def verificar(semilla: int, areas, metricas: dict, n_facturas: int = 60) -> None
             _registrar_a_mano(s, u, e, f)
 
     # 2) Resto, con errores a propósito: nada erróneo puede quedar «lista».
-    _leer(s, u, e, resto, nif_empresa, rnd)
+    _leer(s, u, e, resto, nif_empresa, rnd, ocr)
     for f in resto:
         fila = _registrada(conn, f)
         if fila is None:
             area.caso(True, "")  # no leída: nunca llega a contabilidad
             continue
-        ok = _comprobar(conn, fila, f, metricas)
-        if fila["estado"] == "lista":
+        ok = _comprobar(conn, fila, f, metricas, clave_metrica)
+        if ocr:  # lo leído por OCR nunca queda listo sin revisión
+            area.caso(fila["estado"] == "revisar", f"[{semilla}] {f.proveedor.nombre} {f.numero} leída por OCR "
+                                                   f"quedó en estado {fila['estado']}")
+        elif fila["estado"] == "lista":
             area.caso(all(ok.values()) and f.error is None,
                       f"[{semilla}] {f.proveedor.nombre} {f.numero} ({f.error or 'correcta'}, formato "
                       f"{f.proveedor.formato}): lista con datos distintos: {[k for k, v in ok.items() if not v]}")
@@ -238,7 +256,7 @@ def verificar(semilla: int, areas, metricas: dict, n_facturas: int = 60) -> None
     conn.close()
 
 
-def _comprobar(conn, fila, f, metricas) -> dict[str, bool]:
+def _comprobar(conn, fila, f, metricas, clave: str = "pdf") -> dict[str, bool]:
     lineas = [tuple(l) for l in conn.execute("SELECT base, tipo_iva, cuota FROM lineas_iva WHERE factura_id = ?",
                                              (fila["id"],))]
     rets = [tuple(r) for r in conn.execute("SELECT clave, base, cuota FROM retenciones WHERE factura_id = ?",
@@ -246,8 +264,8 @@ def _comprobar(conn, fila, f, metricas) -> dict[str, bool]:
     ok = _correcta(fila, lineas, rets, f)
     ok_clave = rets[:1] == ([(f.retencion[0], f.retencion[1], f.retencion[3])] if f.retencion else [])
     if f.error is None:  # métrica de lectura: solo datos que están en el documento
-        metricas["campos"] = metricas.get("campos", 0) + len(ok)
-        metricas["aciertos"] = metricas.get("aciertos", 0) + sum(ok.values())
+        metricas[f"campos_{clave}"] = metricas.get(f"campos_{clave}", 0) + len(ok)
+        metricas[f"aciertos_{clave}"] = metricas.get(f"aciertos_{clave}", 0) + sum(ok.values())
     return {**ok, "clave_retencion": ok_clave}
 
 

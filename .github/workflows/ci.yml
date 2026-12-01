@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install pytest pypdf
+      - run: python -m pip install pytest pypdf pillow
       - name: Pruebas unitarias, de agentes y de regresión
         run: python -m pytest
 
@@ -29,7 +29,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install pypdf
+      - name: OCR (Tesseract con español, euskera e inglés) y poppler
+        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-spa tesseract-ocr-eus poppler-utils
+      - run: python -m pip install pypdf pillow
       - name: Batería de verificación por agentes
         run: python -m tests.agents.ejecutar --empresas 40 --asientos 150 --facturas 200 --semilla ${{ github.run_number }} --informe informes
       - name: Guardar informe de verificación

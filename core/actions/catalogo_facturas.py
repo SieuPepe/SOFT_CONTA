@@ -271,7 +271,8 @@ def _v_leer_pdf(ctx: Contexto, p: dict) -> Plan:
     for nombre, contenido in _ficheros_pdf(p["fichero"]):
         huella = hashlib.sha256(contenido).hexdigest()[:16]
         try:
-            lectura = lector_pdf.interpretar(lector_pdf.extraer_texto(contenido), empresa["nif"], tipos, terceros, formas)
+            texto, por_ocr = lector_pdf.extraer(contenido)
+            lectura = lector_pdf.interpretar(texto, empresa["nif"], tipos, terceros, formas, por_ocr)
         except fac.ErrorFactura as exc:
             no_leidas.append(f"{nombre}: {exc}")
             continue
@@ -291,7 +292,7 @@ def _v_leer_pdf(ctx: Contexto, p: dict) -> Plan:
     if not nuevas and not duplicadas:
         raise ErrorAccion("No se ha podido leer ninguna factura:\n  " + "\n  ".join(no_leidas))
     revisar = [fv for fv in nuevas if fv.motivos]
-    resumen = [f"Leer facturas en PDF de {Path(p['fichero']).name}",
+    resumen = [f"Leer facturas (PDF o foto) de {Path(p['fichero']).name}",
                f"  {len(nuevas)} leídas: {len(nuevas) - len(revisar)} listas para contabilizar y {len(revisar)} para revisar",
                f"  Total leído: {formatear(sum(fv.datos.total for fv in nuevas))}"]
     for fv in nuevas:
@@ -306,11 +307,12 @@ def _v_leer_pdf(ctx: Contexto, p: dict) -> Plan:
 
 
 registrar(Accion(
-    "leer_facturas_pdf", "Leer facturas en PDF",
-    "Lee facturas recibidas en PDF (una o un ZIP con varias) con el lector propio del programa, sin servicios externos. "
-    "Lo dudoso, y la primera factura de cada proveedor, quedan para revisar.",
+    "leer_facturas", "Leer facturas (PDF o foto)",
+    "Lee facturas recibidas en PDF, PDF escaneado o foto (una o un ZIP con varias) con el lector propio del programa "
+    "y OCR local, sin servicios externos. Lo dudoso, lo leído por OCR y la primera factura de cada proveedor quedan "
+    "para revisar.",
     "modificacion", "Facturas",
-    (P_EMPRESA, Parametro("fichero", "fichero", "Fichero .pdf o .zip con PDF"),
+    (P_EMPRESA, Parametro("fichero", "fichero", "Fichero .pdf, .jpg, .png, .tif o .zip"),
      Parametro("contrapartida", "texto", "Subcuenta de gasto si el proveedor no tiene una habitual", obligatorio=False)),
     roles=ESCRITURA, validar=_v_leer_pdf, aplicar=_a_importar_facturas))
 

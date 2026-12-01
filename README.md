@@ -9,7 +9,8 @@ domicilio fiscal en Gipuzkoa (multiterritorio desde el diseño).
 
 ## Requisitos
 
-Python 3.11 o superior y `pypdf` (`python -m pip install pypdf`), para leer facturas en PDF. pytest solo para pruebas.
+Python 3.11 o superior y `pypdf` (`python -m pip install pypdf`), para leer facturas en PDF. Para fotos y PDF
+escaneados: Tesseract OCR (gratuito, con español, euskera e inglés) y `pillow`. pytest solo para pruebas.
 
 ## Uso rápido
 

@@ -11,8 +11,9 @@
    leída de un proveedor nuevo siempre va a revisión; en proveedores conocidos, el número
    debe tener la forma habitual de sus facturas anteriores.
 
-Pendiente: PDF escaneados y fotos (necesitan OCR, p. ej. Tesseract) y facturas con
-operaciones exentas o no sujetas (se leen solo las de IVA con tipo).
+Fotos y PDF escaneados: OCR local con Tesseract (core/invoices/ocr.py); lo leído por OCR va
+siempre a revisión. Pendiente: facturas con operaciones exentas o no sujetas (se leen solo
+las de IVA con tipo).
 """
 
 from __future__ import annotations
@@ -67,7 +68,7 @@ def extraer_texto(contenido: bytes) -> str:
     except ImportError as exc:  # pragma: no cover - dependencia del instalador
         raise ErrorLectura("Falta la biblioteca pypdf para leer PDF") from exc
     if not contenido.startswith(b"%PDF"):
-        raise ErrorLectura("No es un PDF. Las fotos de facturas necesitan OCR (aún no disponible)")
+        raise ErrorLectura("No es un PDF ni una imagen (JPG, PNG o TIFF)")
     try:
         lector = PdfReader(io.BytesIO(contenido))
         if lector.is_encrypted:
@@ -78,8 +79,25 @@ def extraer_texto(contenido: bytes) -> str:
     except Exception as exc:  # noqa: BLE001 - PDF dañado o no estándar
         raise ErrorLectura(f"No se puede leer el PDF ({exc.__class__.__name__})") from exc
     if len(re.sub(r"\s", "", texto)) < 20:
-        raise ErrorLectura("El PDF no tiene texto (escaneado): necesita OCR, aún no disponible; regístrala a mano")
+        raise ErrorLectura("El PDF no tiene texto (escaneado)")
     return texto
+
+
+def extraer(contenido: bytes) -> tuple[str, bool]:
+    """Texto de un PDF, de un PDF escaneado o de una foto. Devuelve (texto, leído_por_OCR)."""
+    from core.invoices import ocr
+
+    if ocr.es_imagen(contenido):
+        return ocr.reconocer(contenido), True
+    try:
+        return extraer_texto(contenido), False
+    except ErrorLectura as exc:
+        if "escaneado" not in str(exc):
+            raise
+    imagenes = ocr.imagenes_de_pdf(contenido)
+    if not imagenes:
+        raise ErrorLectura("El PDF no tiene texto ni imágenes que leer")
+    return "\n".join(ocr.reconocer(i) for i in imagenes), True
 
 
 def _plano(t: str) -> str:
@@ -199,10 +217,12 @@ def _desgloses(texto: str, tipos_iva: set[int]) -> list[_Desglose]:
 
 
 def interpretar(texto: str, nif_empresa: str, tipos_iva: set[int], terceros: dict[str, dict],
-                formas_numero: dict[str, set[str]]) -> Lectura:
+                formas_numero: dict[str, set[str]], por_ocr: bool = False) -> Lectura:
     """Interpreta el texto de una factura RECIBIDA. ``terceros``: NIF → {nombre, contrapartida}.
     ``formas_numero``: NIF → formas de los números de sus facturas anteriores (A-9999…)."""
     motivos: list[str] = []
+    if por_ocr:  # una cifra mal reconocida puede cuadrar por casualidad: siempre la revisa una persona
+        motivos.append("Leída por OCR (foto o escaneo): comprueba los datos")
     empresa = nif_mod.normalizar(nif_empresa)
     nifs = _nifs(texto)
     candidatos = [n for n in nifs if n != empresa]

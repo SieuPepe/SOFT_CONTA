@@ -8,3 +8,9 @@ Estado en Fase 0:
   escritorio (Tauri o similar), cuando exista.
 - La base de datos se crea sola la primera vez (`python -m app instalar --admin NOMBRE`).
 - El modelo de IA está pendiente de decidir (SPEC §15), por eso aún no se incluye.
+
+## OCR (fotos y PDF escaneados)
+
+El instalador deberá incluir Tesseract OCR (licencia Apache 2.0) con los idiomas spa, eus y eng
+(~50 MB) y la biblioteca Pillow. El programa lo busca en `SOFT_CONTA_TESSERACT`, en el PATH o en
+`C:\Program Files\Tesseract-OCR\tesseract.exe`. Sin él, todo funciona salvo la lectura de fotos.

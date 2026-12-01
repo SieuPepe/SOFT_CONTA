@@ -79,21 +79,51 @@ def test_lo_que_no_cuadra_no_se_lee(cambio, mensaje):
 
 
 def test_sin_texto_y_no_pdf():
-    with pytest.raises(ErrorLectura, match="OCR"):
+    with pytest.raises(ErrorLectura, match="escaneado"):
         lector_pdf.extraer_texto(pdf([(50, 800, "")]))
-    with pytest.raises(ErrorLectura, match="No es un PDF"):
-        lector_pdf.extraer_texto(b"\x89PNG....")
+    with pytest.raises(ErrorLectura, match="ni imágenes"):
+        lector_pdf.extraer(pdf([(50, 800, "")]))
+    with pytest.raises(ErrorLectura, match="ni una imagen"):
+        lector_pdf.extraer(b"GIF89a....")
 
 
-def test_accion_leer_facturas_pdf(tmp_path, conn, servicio, admin, empresa):
+def test_accion_leer_facturas(tmp_path, conn, servicio, admin, empresa):
     servicio.ejecutar_confirmado(admin, "crear_subcuenta", {"empresa": empresa, "codigo": "6000001", "nombre": "x"})
     ruta = tmp_path / "f.zip"
     with zipfile.ZipFile(ruta, "w") as z:
         z.writestr("buena.pdf", factura(*BASICA))
         z.writestr("escaneada.pdf", pdf([(50, 800, "")]))
-    p = servicio.proponer(admin, "leer_facturas_pdf", {"empresa": empresa, "fichero": str(ruta), "contrapartida": "6000001"})
+    p = servicio.proponer(admin, "leer_facturas", {"empresa": empresa, "fichero": str(ruta), "contrapartida": "6000001"})
     texto = "\n".join(p.resumen)
     assert "1 leídas: 0 listas para contabilizar y 1 para revisar" in texto and "escaneada.pdf" in texto
     servicio.confirmar(admin, p.token)
     f = conn.execute("SELECT estado, origen, documento FROM facturas").fetchone()
     assert f["estado"] == "revisar" and f["origen"].startswith("pdf:") and f["documento"]
+
+
+import random as _random
+
+from tests import ocr_util
+
+necesita_ocr = pytest.mark.skipif(not ocr_util.disponible(), reason="Tesseract, pdftoppm o Pillow no instalados")
+
+
+@necesita_ocr
+def test_foto_y_pdf_escaneado_por_ocr():
+    rnd = _random.Random(1)
+    imagen = ocr_util.foto(ocr_util.rasterizar(factura(*BASICA)), rnd)
+    for contenido in (imagen, ocr_util.pdf_escaneado(imagen)):
+        texto, por_ocr = lector_pdf.extraer(contenido)
+        assert por_ocr
+        l = lector_pdf.interpretar(texto, EMPRESA, TIPOS, {}, {}, por_ocr)
+        assert (l.datos.nif, l.datos.numero, l.datos.total) == ("B95758389", "A-2026/0153", 121000)
+        assert any("OCR" in m for m in l.motivos)  # siempre a revisión
+
+
+@necesita_ocr
+def test_foto_ilegible_no_se_lee():
+    rnd = _random.Random(2)
+    imagen = ocr_util.foto(ocr_util.rasterizar(factura(*BASICA)), rnd, calidad="mala")
+    texto, _ = lector_pdf.extraer(imagen)
+    with pytest.raises(ErrorLectura):
+        lector_pdf.interpretar(texto, EMPRESA, TIPOS, {}, {}, True)

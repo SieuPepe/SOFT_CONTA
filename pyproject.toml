@@ -8,6 +8,8 @@ dependencies = ["pypdf>=4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# OCR de fotos y PDF escaneados: además, el programa Tesseract OCR instalado en el equipo (spa, eus, eng).
+ocr = ["pillow>=10"]
 
 [tool.setuptools.packages.find]
 include = ["app*", "core*", "rules*", "ai*", "server*", "admin*"]

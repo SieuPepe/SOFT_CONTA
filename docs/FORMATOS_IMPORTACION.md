@@ -121,10 +121,10 @@ vendedor es la empresa; recibida si lo es el comprador. Un fichero puede traer v
 - Van a revisión: otros impuestos (IGIC, IPSI…), recargo de equivalencia, otra moneda, copias,
   recapitulativas y rectificaciones íntegras. No se comprueba la firma electrónica.
 
-## Facturas en PDF (lector propio)
+## Facturas en PDF o foto (lector propio)
 
-Acción `leer_facturas_pdf` (empresa, fichero `.pdf` o `.zip`, contrapartida opcional). Lee facturas
-**recibidas** en PDF con texto, en castellano, euskera o inglés, sin servicios externos ni IA:
+Acción `leer_facturas` (empresa, fichero `.pdf`, `.jpg`, `.png`, `.tif` o `.zip`, contrapartida opcional).
+Lee facturas **recibidas** en PDF con texto, PDF escaneado o foto (OCR local con Tesseract), en castellano, euskera o inglés, sin servicios externos ni IA:
 
 - NIF del proveedor (solo NIF con dígito de control válido; distinto del de la empresa). Si el PDF
   trae impreso el código TicketBAI, se contrastan NIF y fecha.
@@ -135,5 +135,10 @@ Acción `leer_facturas_pdf` (empresa, fichero `.pdf` o `.zip`, contrapartida opc
 - Siempre a revisión: la primera factura de cada proveedor, varias lecturas posibles, NIF de la
   empresa ausente, número con forma distinta de la habitual del proveedor, retención cuyo tipo
   (actividades/arrendamiento) no se conoce aún.
-- No se leen (se registran a mano): PDF escaneados y fotos (necesitan OCR, pendiente), PDF con
-  contraseña, facturas con operaciones exentas o no sujetas.
+- **Fotos y PDF escaneados**: OCR local con Tesseract (sin servicios externos). Todo lo leído por OCR
+  va **siempre a revisión**: una cifra mal reconocida podría cuadrar por casualidad. Lo ilegible no se lee.
+- No se leen (se registran a mano): PDF con contraseña, facturas con operaciones exentas o no sujetas.
+
+Instalación del OCR: el programa gratuito **Tesseract OCR** con los idiomas español, euskera e inglés
+(en Windows, instalador de Tesseract; ruta por defecto `C:\Program Files\Tesseract-OCR`, o la indicada
+en la variable `SOFT_CONTA_TESSERACT`) y la biblioteca Pillow (`python -m pip install pillow`).
