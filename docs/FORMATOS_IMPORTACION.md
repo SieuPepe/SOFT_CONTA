@@ -87,9 +87,13 @@ podría corresponder a más de un movimiento, no se asigna sola. Lo demás queda
 pendiente para `conciliar_movimiento`. Los cobros y pagos parciales aún no están
 disponibles.
 
-## Ficheros TicketBAI (XML oficial)
+## Facturas electrónicas: TicketBAI y Facturae (XML oficiales)
 
-Acción `importar_ticketbai` (empresa, fichero `.xml` o `.zip` con varios, contrapartida opcional).
+Acción `importar_facturas_electronicas`: detecta el formato de cada fichero (pueden mezclarse en un ZIP).
+
+### TicketBAI
+
+Acción `importar_facturas_electronicas` (empresa, fichero `.xml` o `.zip` con varios, contrapartida opcional).
 Lee el fichero de alta TicketBAI (esquema oficial 1.2, «urn:ticketbai:emision»), el mismo para
 cualquier software TicketBAI de Álava, Bizkaia o Gipuzkoa:
 
@@ -103,3 +107,16 @@ cualquier software TicketBAI de Álava, Bizkaia o Gipuzkoa:
   equivalencia, rectificativas por sustitución, ventas por cuenta de terceros, destinatarios con
   documento distinto del NIF-IVA, varios destinatarios.
 - No se comprueba la firma electrónica del fichero. Las ya registradas se omiten.
+
+### Facturae (3.2, 3.2.1 y 3.2.2)
+
+Formato estatal de factura electrónica (esquemas oficiales de facturae.gob.es). Emitida si el
+vendedor es la empresa; recibida si lo es el comprador. Un fichero puede traer varias facturas.
+
+- IVA (código 01): una línea por tipo. Al 0 %: exenta si la línea lo indica (evento 01), no sujeta
+  (evento 02), operación intracomunitaria si el tercero es de otro Estado de la UE (falta indicar
+  bienes o servicios: queda para revisar); en cualquier otro caso, a revisión.
+- Retenciones de IRPF (código 04): Facturae no dice si son de actividades económicas o de
+  arrendamiento; se indica al importar (`clave_retencion`, por defecto actividades económicas).
+- Van a revisión: otros impuestos (IGIC, IPSI…), recargo de equivalencia, otra moneda, copias,
+  recapitulativas y rectificaciones íntegras. No se comprueba la firma electrónica.

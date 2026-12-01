@@ -52,6 +52,7 @@ AREAS = {
     "calculo_declaraciones": "Línea de un borrador (303, 111, 115) distinta del calculador independiente (1 céntimo = fallo)",
     "avisos": "Vencimiento o aviso que falta, sobra, con fecha distinta o con estado incorrecto",
     "importacion_ticketbai": "Factura TicketBAI correcta que se importa con otras líneas, otro total o para revisar",
+    "importacion_facturae": "Factura Facturae importada con otros datos, o ambigua (0 %) que no queda para revisar",
     "cifras_chat": "Respuesta del chat con cifra, periodo o filtro incorrecto",
     "acciones_chat": "El chat propone otra acción u otros datos, cambia algo sin confirmación o no coincide con el menú",
 }
@@ -366,7 +367,7 @@ def informe_markdown(r: dict) -> str:
 
 def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 0.2, facturas: int = 60,
              empresas_avisos: int = 5, empresas_declaraciones: int = 0, empresas_chat: int = 3,
-             empresas_ticketbai: int = 3) -> dict:
+             empresas_ticketbai: int = 3, empresas_facturae: int = 3) -> dict:
     """Mitad de las empresas sin facturas (se cuadra el balance completo) y mitad con facturas."""
     areas = {n: Area() for n in AREAS}
     inicio = time.time()
@@ -388,9 +389,14 @@ def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 
 
     for i in range(empresas_ticketbai):
         generador_ticketbai.verificar(semilla * 6_007 + i, areas)
+    from tests.agents import generador_facturae
+
+    for i in range(empresas_facturae):
+        generador_facturae.verificar(semilla * 7_013 + i, areas)
     return informe(areas, {"empresas": empresas, "asientos": asientos, "facturas": facturas, "semilla": semilla,
                            "empresas_avisos": empresas_avisos, "empresas_declaraciones": empresas_declaraciones,
                            "empresas_chat": empresas_chat, "empresas_ticketbai": empresas_ticketbai,
+                           "empresas_facturae": empresas_facturae,
                            "prob_deshacer": prob_deshacer}, time.time() - inicio)
 
 
@@ -407,11 +413,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="Empresas del usuario simulado del chat (30 preguntas y 30 órdenes cada una)")
     ap.add_argument("--empresas-ticketbai", type=int, default=60,
                     help="Empresas del agente de importación TicketBAI")
+    ap.add_argument("--empresas-facturae", type=int, default=60, help="Empresas del agente de importación Facturae")
     ap.add_argument("--prob-deshacer", type=float, default=0.2)
     ap.add_argument("--informe", type=Path, default=None, help="Carpeta donde guardar el informe")
     args = ap.parse_args(argv)
     r = ejecutar(args.empresas, args.asientos, args.semilla, args.prob_deshacer, args.facturas, args.empresas_avisos,
-                 args.empresas_declaraciones, args.empresas_chat, args.empresas_ticketbai)
+                 args.empresas_declaraciones, args.empresas_chat, args.empresas_ticketbai, args.empresas_facturae)
     texto = informe_markdown(r)
     print(texto)
     if args.informe:

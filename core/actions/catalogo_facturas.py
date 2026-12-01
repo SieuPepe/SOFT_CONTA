@@ -177,14 +177,14 @@ registrar(Accion(
     roles=ESCRITURA, validar=_v_importar_facturas, aplicar=_a_importar_facturas))
 
 
-def _v_importar_ticketbai(ctx: Contexto, p: dict) -> Plan:
+def _v_importar_electronicas(ctx: Contexto, p: dict) -> Plan:
     from dataclasses import replace
 
-    from core.invoices import ticketbai
+    from core.invoices import electronicas, ticketbai
 
     empresa = cont.empresa(ctx.conn, p["empresa"])
     huella = huella_fichero(p["fichero"])
-    leidas = ticketbai.leer_fichero(p["fichero"], empresa["nif"])
+    leidas = electronicas.leer_fichero(p["fichero"], empresa["nif"], p.get("clave_retencion") or "actividades_economicas")
     nuevas: list[fac.FacturaValidada] = []
     duplicadas: list[str] = []
     for f in leidas:
@@ -203,11 +203,14 @@ def _v_importar_ticketbai(ctx: Contexto, p: dict) -> Plan:
     revisar = [fv for fv in nuevas if fv.motivos]
     emitidas = sum(1 for fv in nuevas if fv.datos.tipo == "emitida")
     resumen = [
-        f"Importar ficheros TicketBAI de {Path(p['fichero']).name} (huella {huella})",
+        f"Importar facturas electrónicas de {Path(p['fichero']).name} (huella {huella})",
         f"  {len(nuevas)} facturas nuevas ({emitidas} emitidas, {len(nuevas) - emitidas} recibidas): "
         f"{len(nuevas) - len(revisar)} listas para contabilizar y {len(revisar)} para revisar",
         f"  Total importado: {formatear(sum(fv.datos.total for fv in nuevas))}",
     ]
+    if any(r.clave for fv in nuevas for r in fv.datos.retenciones) and any(
+            fv.datos.origen.startswith("facturae") for fv in nuevas):
+        resumen.append(f"  Retenciones de IRPF de Facturae tratadas como: {p.get('clave_retencion')}")
     if duplicadas:
         resumen.append(f"  {len(duplicadas)} ya estaban registradas y se omiten: {', '.join(duplicadas[:20])}"
                        + (" …" if len(duplicadas) > 20 else ""))
@@ -218,14 +221,16 @@ def _v_importar_ticketbai(ctx: Contexto, p: dict) -> Plan:
 
 
 registrar(Accion(
-    "importar_ticketbai", "Importar facturas TicketBAI",
-    "Importa ficheros XML TicketBAI (uno o un ZIP con varios): emitidas si la empresa es el emisor, recibidas si es "
-    "el destinatario. Omite las ya registradas; lo no soportado queda para revisar.",
+    "importar_facturas_electronicas", "Importar facturas electrónicas (TicketBAI, Facturae)",
+    "Importa ficheros XML TicketBAI o Facturae (uno o un ZIP con varios): emitidas si la empresa es el emisor, "
+    "recibidas si es el destinatario. Omite las ya registradas; lo no soportado queda para revisar.",
     "modificacion", "Facturas",
-    (P_EMPRESA, Parametro("fichero", "fichero", "Fichero .xml o .zip con ficheros TicketBAI"),
+    (P_EMPRESA, Parametro("fichero", "fichero", "Fichero .xml o .zip"),
      Parametro("contrapartida", "texto", "Subcuenta de ingreso/gasto si el cliente o proveedor no tiene una habitual",
-               obligatorio=False)),
-    roles=ESCRITURA, validar=_v_importar_ticketbai, aplicar=_a_importar_facturas))
+               obligatorio=False),
+     Parametro("clave_retencion", "opcion", "Si hay retención de IRPF en ficheros Facturae: de qué tipo es",
+               obligatorio=False, opciones=fac.CLAVES_RETENCION, por_defecto="actividades_economicas")),
+    roles=ESCRITURA, validar=_v_importar_electronicas, aplicar=_a_importar_facturas))
 
 
 def _v_revisar(ctx: Contexto, p: dict) -> Plan:

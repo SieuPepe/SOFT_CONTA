@@ -108,10 +108,10 @@ def test_importar_zip_y_omitir_duplicadas(tmp_path, conn, servicio, admin, emp):
         z.writestr("compra.xml", xml(emisor="A58818501", emisor_nombre="Proveedor SA",
                                      destinatario=f"<NIF>{EMPRESA}</NIF>", numero="P-7"))
         z.writestr("leeme.txt", "no es xml")
-    p = servicio.proponer(admin, "importar_ticketbai", {"empresa": emp, "fichero": str(ruta), "contrapartida": "7050001"})
+    p = servicio.proponer(admin, "importar_facturas_electronicas", {"empresa": emp, "fichero": str(ruta), "contrapartida": "7050001"})
     assert "3 facturas nuevas (2 emitidas, 1 recibidas)" in p.resumen[1]
     servicio.confirmar(admin, p.token)
-    p2 = servicio.proponer(admin, "importar_ticketbai", {"empresa": emp, "fichero": str(ruta)})
+    p2 = servicio.proponer(admin, "importar_facturas_electronicas", {"empresa": emp, "fichero": str(ruta)})
     assert "0 facturas nuevas" in p2.resumen[1] and "3 ya estaban registradas" in p2.resumen[3]
     filas = conn.execute("SELECT tipo, serie || numero, estado, origen FROM facturas ORDER BY id").fetchall()
     assert [(f[0], f[1]) for f in filas] == [("emitida", "A1"), ("emitida", "A2"), ("recibida", "AP-7")]
@@ -123,6 +123,6 @@ def test_importar_zip_y_omitir_duplicadas(tmp_path, conn, servicio, admin, emp):
 def test_simplificada_sin_destinatario(tmp_path, conn, servicio, admin, emp):
     ruta = tmp_path / "s.xml"
     ruta.write_bytes(xml(destinatario="", extra_cab="<FacturaSimplificada>S</FacturaSimplificada>"))
-    servicio.ejecutar_confirmado(admin, "importar_ticketbai", {"empresa": emp, "fichero": str(ruta), "contrapartida": "7050001"})
+    servicio.ejecutar_confirmado(admin, "importar_facturas_electronicas", {"empresa": emp, "fichero": str(ruta), "contrapartida": "7050001"})
     f = conn.execute("SELECT f.estado, t.nif FROM facturas f JOIN terceros t ON t.id = f.tercero_id").fetchone()
     assert tuple(f) == ("lista", ticketbai.SIN_NIF)

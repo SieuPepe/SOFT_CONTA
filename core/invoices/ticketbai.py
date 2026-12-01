@@ -22,11 +22,8 @@ No se comprueba la firma electrónica (XAdES) del fichero: se confía en su orig
 from __future__ import annotations
 
 import re
-import zipfile
 from dataclasses import replace
 from datetime import date
-from pathlib import Path
-from xml.etree import ElementTree as ET
 
 from core import nif as nif_mod
 from core.invoices import SIN_NIF, DatosFactura, ErrorFactura, LineaIVA, Retencion, porcentaje_a_centesimas
@@ -46,29 +43,7 @@ class FicheroTicketBAI:
         self.nombre, self.datos, self.motivos = nombre, datos, motivos
 
 
-def _local(etiqueta: str) -> str:
-    return etiqueta.rsplit("}", 1)[-1]
-
-
-def _hijo(nodo, nombre):
-    if nodo is None:
-        return None
-    for h in nodo:
-        if _local(h.tag) == nombre:
-            return h
-    return None
-
-
-def _hijos(nodo, nombre):
-    return [h for h in (nodo if nodo is not None else []) if _local(h.tag) == nombre]
-
-
-def _texto(nodo, *ruta, defecto=None):
-    for nombre in ruta:
-        nodo = _hijo(nodo, nombre)
-        if nodo is None:
-            return defecto
-    return (nodo.text or "").strip() if nodo is not None else defecto
+from core.invoices.xmlseguro import hijo as _hijo, hijos as _hijos, local as _local, parsear, texto as _texto
 
 
 def _fecha(texto: str) -> date:
@@ -78,19 +53,8 @@ def _fecha(texto: str) -> date:
     return date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
 
 
-def _seguro(contenido: bytes) -> bytes:
-    """El XML viene de fuera: se rechazan DTD y entidades (ataques de expansión)."""
-    cabecera = contenido[:4096].upper()
-    if b"<!DOCTYPE" in cabecera or b"<!ENTITY" in contenido.upper():
-        raise ErrorFactura("El fichero XML contiene declaraciones DTD/ENTITY: no se procesa por seguridad")
-    return contenido
-
-
 def leer(contenido: bytes, nif_empresa: str, nombre: str = "fichero") -> FicheroTicketBAI:
-    try:
-        raiz = ET.fromstring(_seguro(contenido))
-    except ET.ParseError as exc:
-        raise ErrorFactura(f"{nombre}: no es un XML válido ({exc})") from exc
+    raiz = parsear(contenido, nombre)
     if _local(raiz.tag) != "TicketBai" or not raiz.tag.startswith("{" + NAMESPACE):
         raise ErrorFactura(f"{nombre}: no es un fichero de alta TicketBAI (urn:ticketbai:emision)")
     version = _texto(raiz, "Cabecera", "IDVersionTBAI")
@@ -222,22 +186,6 @@ def leer(contenido: bytes, nif_empresa: str, nombre: str = "fichero") -> Fichero
     return FicheroTicketBAI(nombre, d, motivos)
 
 
-def leer_fichero(ruta: str, nif_empresa: str) -> list[FicheroTicketBAI]:
-    """Un .xml o un .zip con varios .xml."""
-    p = Path(ruta)
-    if p.suffix.lower() == ".zip":
-        resultado = []
-        with zipfile.ZipFile(p) as z:
-            for info in z.infolist():
-                if info.filename.lower().endswith(".xml") and not info.is_dir():
-                    if info.file_size > 5_000_000:
-                        raise ErrorFactura(f"{info.filename}: demasiado grande para ser una factura")
-                    resultado.append(leer(z.read(info), nif_empresa, info.filename))
-        if not resultado:
-            raise ErrorFactura("El ZIP no contiene ficheros XML")
-        return resultado
-    return [leer(p.read_bytes(), nif_empresa, p.name)]
-
-
-def con_origen(f: FicheroTicketBAI, huella: str) -> DatosFactura:
-    return replace(f.datos, origen=f"ticketbai:{huella}")
+def con_origen(f, huella: str) -> DatosFactura:
+    """Datos de una factura electrónica (TicketBAI o Facturae) con la huella del fichero de origen."""
+    return replace(f.datos, origen=f"{f.datos.origen}:{huella}")

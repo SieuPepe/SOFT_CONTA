@@ -177,3 +177,18 @@ def test_detecta_importacion_ticketbai_erronea(monkeypatch):
     r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=2, facturas=0, empresas_avisos=0, empresas_chat=0,
                           empresas_ticketbai=15)
     assert r["areas"]["importacion_ticketbai"]["fallos"] > 0
+
+
+def test_detecta_importacion_facturae_erronea(monkeypatch):
+    from core.invoices import facturae
+
+    original = facturae.leer
+
+    def sin_retenciones(contenido, *a, **k):  # error: se pierden las retenciones de IRPF
+        return original(contenido.replace(b"<TaxesWithheld>", b"<Ignorado>").replace(b"</TaxesWithheld>", b"</Ignorado>"),
+                        *a, **k)
+
+    monkeypatch.setattr(facturae, "leer", sin_retenciones)
+    r = ejecutar.ejecutar(empresas=0, asientos=0, semilla=2, facturas=0, empresas_avisos=0, empresas_chat=0,
+                          empresas_ticketbai=0, empresas_facturae=15)
+    assert r["areas"]["importacion_facturae"]["fallos"] > 0

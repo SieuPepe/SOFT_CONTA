@@ -131,7 +131,7 @@ def verificar(semilla: int, areas) -> None:
             ruta = Path(tmp) / f"{tipo}.zip"
             ruta.write_bytes(buffer.getvalue())
             try:
-                s.ejecutar_confirmado(u, "importar_ticketbai", {"empresa": e, "fichero": str(ruta),
+                s.ejecutar_confirmado(u, "importar_facturas_electronicas", {"empresa": e, "fichero": str(ruta),
                                                                 "contrapartida": contrapartida})
             except ErrorUsuario as exc:
                 for f, _ in lote:
