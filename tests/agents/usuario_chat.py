@@ -166,7 +166,10 @@ def verificar(semilla: int, areas, preguntas: int = 30, ordenes: int = 30) -> No
             if r.opciones and r.tabla is None:  # el chat pregunta cuál: se elige el correcto
                 elegido = next((o for o in r.opciones if nif in o), None)
                 r = chat.responder(elegido or "no")
-            esperado = sum(1 for g in facturas if g.parametros["nif"] == nif and g.tipo == "recibida")
+            # «del proveedor X» → solo recibidas; «facturas de X» → todas las de ese tercero (puede ser también cliente)
+            solo_recibidas = "proveedor" in pregunta
+            esperado = sum(1 for g in facturas if g.parametros["nif"] == nif
+                           and (g.tipo == "recibida" or not solo_recibidas))
             obtenido = len(r.tabla.filas) if r.tabla is not None else None
             ok = r.accion == "listar_facturas" and r.parametros.get("tercero") == nif and obtenido == esperado
             cifras.caso(ok, f"[{semilla}] «{pregunta}»: esperadas {esperado} facturas de {nif}, obtenidas {obtenido} "
