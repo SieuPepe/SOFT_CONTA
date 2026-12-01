@@ -165,3 +165,14 @@ def test_R008_ticketbai_arrendamiento_clave_11_no_es_regimen_especial():
 <DesgloseIVA><DetalleIVA><BaseImponible>100.00</BaseImponible><TipoImpositivo>21.00</TipoImpositivo><CuotaImpuesto>21.00</CuotaImpuesto>
 </DetalleIVA></DesgloseIVA></DetalleNoExenta></NoExenta></Sujeta></DesgloseFactura></TipoDesglose></Factura></T:TicketBai>""".encode()
         assert ticketbai.leer(x, "B12345674").motivos == []
+
+
+def test_R009_ocr_en_windows_numero_con_n_comillas_y_finales_crlf():
+    """En Windows, Tesseract leyó «Factura nº:» como «Factura n”:» y devolvió \\r\\n: no encontraba el número."""
+    from core.invoices import lector_pdf
+
+    texto = ("TALLERES GÓMEZ, S.L. CIF: B-95758389\r\nCliente: Pruebas SL NIF B12345674\r\n"
+             "Factura n”: A-2026/0153\r\n\r\nFecha: 15/03/2026\r\n")
+    assert lector_pdf._numero(texto) == "A-2026/0153"
+    for marca in ('n"', "n°", "nª", "n'", "nº", "no"):
+        assert lector_pdf._numero(f"Factura {marca}: FV-77\n") == "FV-77"

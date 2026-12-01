@@ -99,7 +99,8 @@ def reconocer(imagen_bytes: bytes) -> str:
             raise OCRNoDisponible(f"No se puede ejecutar Tesseract ({exc})") from exc
         if r.returncode != 0:
             raise ErrorFactura(f"El OCR ha fallado: {r.stderr.decode('utf-8', 'replace')[:200]}")
-        return r.stdout.decode("utf-8", "replace")
+        # En Windows Tesseract devuelve finales de línea \r\n: se unifican para que el lector sea igual en todos los equipos
+        return r.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def imagenes_de_pdf(contenido: bytes) -> list[bytes]:

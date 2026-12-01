@@ -37,10 +37,12 @@ _NIF = re.compile(r"(?<![A-Z0-9])(?:ES[\s-]?)?([A-HJNP-SUVW][\s.-]?\d{2}[\s.]?\d
 _TBAI = re.compile(r"TBAI-([0-9A-Z]{9})-(\d{6})-")
 _FECHA = (r"(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)|(\d{1,2}) de ([a-záéíóú]+) de (\d{4})"
           r"|(?<!\d)(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?!\d)")
+# «nº» tal como lo devuelve el OCR a veces: n°, nª, n”, n", n'… (R009)
+_NO = r"n[ºo°ª”“\"'*]"
 _NUMERO = [
-    r"n[ºo°]\.?\s*(?:de\s+)?factura\s*[:#]?\s*(?P<v>\S+(?: \S+)?)",
+    _NO + r"\.?\s*(?:de\s+)?factura\s*[:#]?\s*(?P<v>\S+(?: \S+)?)",
     r"n[uú]mero\s+(?:de\s+)?factura\s*[:#]?\s*(?P<v>\S+(?: \S+)?)",
-    r"factura\s+(?:n[ºo°]\.?|n[uú]m(?:ero)?\.?|n\.)\s*[:#]?\s*(?P<v>\S+(?: \S+)?)",
+    r"factura\s+(?:" + _NO + r"\.?|n[uú]m(?:ero)?\.?|n\.)\s*[:#]?\s*(?P<v>\S+(?: \S+)?)",
     r"invoice\s+(?:no\.?|number|#)\s*[:#]?\s*(?P<v>\S+(?: \S+)?)",
     r"faktura\s+(?:zk\.?|zenbakia)\s*[:#]?\s*(?P<v>\S+(?: \S+)?)",   # euskera
     r"factura\s*[:#]\s*(?P<v>\S+(?: \S+)?)",
