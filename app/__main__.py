@@ -10,6 +10,7 @@ Ejemplos:
     python -m app --usuario ana alta_empresa nif=B12345674 "razon_social=Mi Empresa SL" "domicilio_social=..." territorio=gipuzkoa
     python -m app --usuario ana sumas_y_saldos empresa=1 ejercicio=2026 nivel=cuenta
     python -m app --usuario ana chat          (asistente conversacional)
+    python -m app comprobar                   (¿tiene el equipo todo lo necesario?)
 
 La base de datos es el fichero indicado con --bd (o la variable SOFT_CONTA_BD;
 por defecto soft_conta.sqlite3 en la carpeta actual).
@@ -85,10 +86,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bd", default=os.environ.get("SOFT_CONTA_BD", "soft_conta.sqlite3"))
     ap.add_argument("--usuario", default=os.environ.get("SOFT_CONTA_USUARIO"))
     ap.add_argument("--admin", help="Solo con «instalar»: nombre del primer administrador")
-    ap.add_argument("orden", help="instalar | acciones | ayuda | chat | <nombre de acción>")
+    ap.add_argument("orden", help="comprobar | instalar | acciones | ayuda | chat | <nombre de acción>")
     ap.add_argument("parametros", nargs="*", help="nombre=valor")
     args = ap.parse_args(argv)
 
+    if args.orden == "comprobar":
+        from core.diagnostico import comprobar_equipo, informe
+
+        lineas, codigo = informe(comprobar_equipo())
+        print("\n".join(lineas))
+        return codigo
     conn = conectar(args.bd)
     try:
         if args.orden == "instalar":

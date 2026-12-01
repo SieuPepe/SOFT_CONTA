@@ -12,6 +12,16 @@ domicilio fiscal en Gipuzkoa (multiterritorio desde el diseño).
 Python 3.11 o superior y `pypdf` (`python -m pip install pypdf`), para leer facturas en PDF. Para fotos y PDF
 escaneados: Tesseract OCR (gratuito, con español, euskera e inglés) y `pillow`. pytest solo para pruebas.
 
+## Preparar un PC con Windows
+
+En PowerShell, desde la carpeta del proyecto (instala lo que falte y comprueba el equipo):
+
+```
+powershell -ExecutionPolicy Bypass -File installer\preparar_pc.ps1 -Pruebas
+```
+
+En cualquier momento: `python -m app comprobar` dice si falta algo.
+
 ## Uso rápido
 
 ```

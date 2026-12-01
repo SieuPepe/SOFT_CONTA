@@ -1,3 +1,6 @@
 # Los paquetes normativos se verifican por huella SHA-256: sus bytes no deben
 # cambiar al clonar en Windows (sin conversión de finales de línea).
 rules/territories/** -text
+
+# Scripts de PowerShell: finales de línea de Windows y BOM (PowerShell 5.1)
+*.ps1 text eol=crlf

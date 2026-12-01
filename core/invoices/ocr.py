@@ -3,6 +3,8 @@
 * Tesseract es un programa libre que se instala en el equipo (Windows: instalador de
   Tesseract; Linux: paquete tesseract-ocr) con los idiomas spa, eus y eng. Se busca en
   la variable SOFT_CONTA_TESSERACT, en el PATH o en la ruta habitual de Windows.
+  Los idiomas pueden estar en otra carpeta (sin permisos de administrador): variable
+  SOFT_CONTA_TESSDATA (la prepara installer/preparar_pc.ps1).
 * Las páginas de un PDF escaneado se extraen con pypdf y Pillow.
 * Todo lo leído por OCR va a revisión (lo decide el lector): una cifra mal reconocida
   puede pasar desapercibida.
@@ -49,10 +51,16 @@ def tesseract() -> str:
                           "con los idiomas español, euskera e inglés")
 
 
+def _orden() -> list[str]:
+    """Tesseract y, si se ha indicado, la carpeta de idiomas del programa."""
+    carpeta = os.environ.get("SOFT_CONTA_TESSDATA")
+    return [tesseract(), "--tessdata-dir", carpeta] if carpeta and Path(carpeta).is_dir() else [tesseract()]
+
+
 @lru_cache(maxsize=1)
 def idiomas() -> str:
     try:
-        salida = subprocess.run([tesseract(), "--list-langs"], capture_output=True, text=True, timeout=30).stdout
+        salida = subprocess.run([*_orden(), "--list-langs"], capture_output=True, text=True, timeout=30).stdout
     except (OSError, subprocess.SubprocessError) as exc:
         raise OCRNoDisponible(f"Tesseract no responde ({exc})") from exc
     disponibles = {l.strip() for l in salida.splitlines()[1:]}
@@ -83,7 +91,7 @@ def reconocer(imagen_bytes: bytes) -> str:
         ruta = Path(tmp) / "pagina.png"
         ruta.write_bytes(_preparar(imagen_bytes))
         try:
-            r = subprocess.run([tesseract(), str(ruta), "stdout", "-l", idiomas(), "--psm", "6"],
+            r = subprocess.run([*_orden(), str(ruta), "stdout", "-l", idiomas(), "--psm", "6"],
                                capture_output=True, timeout=120)
         except subprocess.TimeoutExpired as exc:
             raise ErrorFactura("El OCR ha tardado demasiado") from exc
