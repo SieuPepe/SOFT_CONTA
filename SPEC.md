@@ -1,6 +1,6 @@
 # SPEC — Software de gestión económico-fiscal para PyMEs (Gipuzkoa)
 
-Especificación de producto y técnica para el desarrollo. Fuente: documento de diseño del proyecto (versión 30/11/2026). Idioma del producto y del código de dominio: español. Los nombres técnicos (clases, funciones) pueden ir en inglés, pero los conceptos fiscales conservan su nombre oficial (303, 111, NIF, TicketBAI…).
+Especificación de producto y técnica para el desarrollo. Fuente: documento de diseño del proyecto (versión 30/11/2026), con los modelos de Gipuzkoa corregidos el 01/12/2026 según las fichas y el calendario oficiales de la Hacienda Foral (ver §10 y `docs/ACTUALIZACION_ANUAL.md`). Idioma del producto y del código de dominio: español. Los nombres técnicos (clases, funciones) pueden ir en inglés, pero los conceptos fiscales conservan su nombre oficial (300, 110, NIF, TicketBAI…).
 
 ---
 
@@ -111,7 +111,7 @@ Todo lo que entra (facturas, banco, nóminas) acaba en asientos del libro diario
 | M2 | Facturas emitidas | Importación desde el software TicketBAI del cliente (XML o CSV); cuadre con cobros. | MVP |
 | M3 | Contabilidad | PGC PyMEs, diario, mayor, balances, amortizaciones, periodificaciones, cierre y apertura; analítica por proyecto. | MVP |
 | M4 | Bancos y tesorería | Norma 43, CSV, PDF (PSD2 más adelante); conciliación automática; previsión de tesorería. | MVP |
-| M5 | Fiscal | Libros IVA; 303, 111, 115, 190, 180, 390; Impuesto sobre Sociedades con ajustes extracontables; resto de modelos de §10. | MVP (IS en fase 2) |
+| M5 | Fiscal | Libros IVA; IVA periódico (300/320 en 2026, 303 desde 2027), 390; retenciones 110/111, 115, 190, 180; Impuesto sobre Sociedades con ajustes extracontables; resto de modelos de §10. | MVP (IS en fase 2) |
 | M6 | Calendario y avisos | Ver §6. | MVP |
 | M7 | RRHH y nóminas | Ficha de empleado, contratos, convenios, nóminas, IRPF foral, cotizaciones, finiquitos, vacaciones, registro de jornada. | Fase 2 |
 | M8 | Societario | Libro de actas, registro de socios, legalización de libros, cuentas anuales y depósito. | Fase 2 |
@@ -144,7 +144,7 @@ Tres formas de trabajar sobre **las mismas funciones**: chat siempre visible, me
    - El correo indica la declaración pendiente, **nunca importes ni datos contables**, e incluye un enlace para marcarla como presentada.
    - El aviso local indica si faltan datos (facturas sin contabilizar, banco sin conciliar).
 4. **Sincronización con el servidor** al validar la licencia: lista de declaraciones obligatorias de la empresa y estado de cada vencimiento. Nada más.
-5. **Borrador del modelo**: ficha casilla a casilla con valor, origen (asientos y facturas) y validaciones cruzadas (p. ej. 303 vs libros, 190 vs suma de 111).
+5. **Borrador del modelo**: ficha casilla a casilla con valor, origen (asientos y facturas) y validaciones cruzadas (p. ej. IVA periódico vs libros, 190 vs suma de 110/111).
 6. **Traslado a Zergabidea**: el usuario copia los valores (o importa fichero si se habilita), sube el justificante y el sistema marca presentado y contabiliza el pago.
 
 ---
@@ -179,7 +179,7 @@ Sin API pública documentada. Orden de preferencia: (1) ficheros de importación
 3. Devolver cifra o tabla + fórmula usada (p. ej. «cuentas del grupo 7, junio–septiembre 2026») + enlaces a documentos de origen.
 4. Si es ambigua («¿Marcos Instalaciones o Marcos Ruiz?»), preguntar.
 
-Ejemplos que deben funcionar: «dame los ingresos de los últimos cuatro meses», «¿qué facturas tengo del proveedor Marcos?», «quiero cargar facturas», «concilia el banco de septiembre», «prepara el 303 del tercer trimestre», «marca el 111 como presentado».
+Ejemplos que deben funcionar: «dame los ingresos de los últimos cuatro meses», «¿qué facturas tengo del proveedor Marcos?», «quiero cargar facturas», «concilia el banco de septiembre», «prepara el 300 del tercer trimestre» (o «prepara el IVA del tercer trimestre»), «marca el 110 como presentado».
 
 ### 8.3 Modelo
 - Modelo abierto pequeño (1,5–3 B, cuantizado), ajustado al catálogo de acciones; se carga al abrir el chat y se libera al cerrarlo.
@@ -208,18 +208,18 @@ Ejemplos que deben funcionar: «dame los ingresos de los últimos cuatro meses»
 
 ## 10. Marco normativo inicial (Gipuzkoa)
 
-Contenido inicial del paquete normativo. **Verificar cada dato contra fuentes oficiales de la Hacienda Foral de Gipuzkoa del año en curso**; no asumir plazos ni modelos estatales.
+Contenido inicial del paquete normativo. **Verificar cada dato contra fuentes oficiales de la Hacienda Foral de Gipuzkoa del año en curso**; no asumir plazos ni modelos estatales. Modelos de IVA y retenciones cotejados con las fichas oficiales el 01/12/2026; los modelos y plazos cambian por ejercicio y se actualizan cada año (`docs/ACTUALIZACION_ANUAL.md`).
 
 | Ámbito | Obligación | Implementación |
 | --- | --- | --- |
 | Facturación | TicketBAI obligatorio | Importar emitidas; no se emite aquí |
 | Libros IVA | Sin libro consolidado tipo LROE (eso es Bizkaia) | Libros propios; SII opcional |
-| IVA | 303 periódico, 390 anual | Desde libros |
-| Retenciones | 111, 115, 190, 180 | Desde nóminas, profesionales, alquileres |
-| Operaciones con terceros | Con TicketBAI, exención de 347 y 349 en Gipuzkoa | Regla en paquete |
+| IVA | **2026**: 300 trimestral (1T–3T; el 4T se liquida en el 390) o 320 mensual si el volumen de operaciones del año anterior supera 6.010.121,04 € (enero–noviembre; diciembre en el 390). **Desde 2027**: 303 trimestral o mensual, 4T y diciembre en enero (Orden Foral 418/2026). 390 anual (31 primeros días de enero) | Desde libros |
+| Retenciones | 110 trimestral (trabajo, actividades económicas y premios) o 111 mensual si el volumen supera 6.010.121,04 €; 115 arrendamientos (trimestral, o mensual si supera ese volumen); resúmenes anuales 190 y 180 | Desde nóminas, profesionales, alquileres |
+| Operaciones con terceros | Con TicketBAI, exención de 347 y 349 en Gipuzkoa (**por confirmar**: la ficha oficial del 347 no la menciona; plazo: febrero) | Regla en paquete |
 | Impuesto sobre Sociedades | Modelos forales 200 / 220 / 20G / 22G (OF 259/2026) | Desde cierre + ajustes |
 | Otros | 193 y 123; 232; censales; 720/721 | Según perfil |
-| Pagos a cuenta IS | **Régimen foral pendiente de confirmar**; no asumir el 202 estatal | Dejar interfaz preparada |
+| Pagos a cuenta IS | Según la ficha oficial del 202, solo lo presentan las entidades que tributan conjuntamente al Estado y a la Diputación (normativa estatal); las que solo tributan en Gipuzkoa no hacen pagos fraccionados | Confirmar que ninguna empresa piloto tributa conjuntamente |
 | Laboral | Seguridad Social (Sistema RED/SILTRA), contratos, tablas de retención forales | Módulo nóminas |
 | Mercantil | Legalización de libros, depósito de cuentas, actas, socios | Generación PDF + recordatorios |
 
@@ -308,8 +308,8 @@ Límite superior con n casos sin fallos: `p_max ≈ 3/n` (cálculo exacto: Clopp
 ## 14. Hoja de ruta (orden de implementación)
 
 1. **Fase 0 — Base**: modelo de datos contable, plan de cuentas PGC PyMEs, perfil fiscal, importación de saldos iniciales, catálogo de acciones vacío pero operativo, motor de reglas con estructura de paquetes por territorio, instalador único con SQLite y modelo. Arnés de agentes de §13 desde el primer día. *Puerta*: un mes de contabilidad de ambas empresas piloto cargado.
-2. **Fase 1 — MVP uso interno**: M1, M2, M3, M4, libros IVA, 303, 111, 115, M6, M10, M11. *Puerta*: un trimestre presentado desde el sistema y cuadrado con la gestoría.
-3. **Fase 2 — Ciclo anual**: nóminas y SS, 190/180/390, cierre, cuentas anuales, IS, libros y actas; entorno administrador con revisión humana. *Puerta*: un ejercicio cerrado sin gestoría.
+2. **Fase 1 — MVP uso interno**: M1, M2, M3, M4, libros IVA, IVA periódico (300/320; 303 desde 2027), 110/111, 115, M6, M10, M11. *Puerta*: un trimestre presentado desde el sistema y cuadrado con la gestoría.
+3. **Fase 2 — Ciclo anual**: nóminas y SS, 190/180, resumen anual del 390, cierre, cuentas anuales, IS, libros y actas; entorno administrador con revisión humana. *Puerta*: un ejercicio cerrado sin gestoría.
 4. **Fase 3 — Comercialización**: servidor de licencias completo, web de alta con verificación, licencias Empresa/Multiempresa/Profesional, actualizaciones automáticas del paquete normativo; presentación telemática si procede.
 5. **Fase 4 — Expansión territorial (opcional)**: Álava y Bizkaia; después territorio común y Navarra; por último Canarias.
 
@@ -323,7 +323,7 @@ Límite superior con n casos sin fallos: `p_max ≈ 3/n` (cálculo exacto: Clopp
 - [ ] Qué parte del lector de facturas existente se reaprovecha.
 - [ ] Convenios colectivos de las empresas piloto.
 - [ ] Frecuencia de repetición de avisos.
-- [ ] Régimen foral de pagos a cuenta del Impuesto sobre Sociedades en Gipuzkoa.
+- [x] Régimen foral de pagos a cuenta del Impuesto sobre Sociedades en Gipuzkoa (01/12/2026: el 202 solo para entidades que tributan conjuntamente al Estado y a la Diputación; falta confirmar el caso de las empresas piloto).
 - [ ] Servicios de la Hacienda Foral para desarrolladores (ficheros de importación, servicios web) y requisitos de colaborador social.
 - [ ] Si la consulta TicketBAI de facturas recibidas admite acceso automatizado.
 - [ ] Proveedor de datos del Registro Mercantil (eInforma: confirmar que la ficha API incluye domicilio social y estado, que las condiciones permiten este uso y la frescura de los datos) y coste por consulta.
