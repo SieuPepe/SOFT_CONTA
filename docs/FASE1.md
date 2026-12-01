@@ -54,6 +54,13 @@ empresas (SPEC §1 y §3).
   orden propone exactamente la acción pedida, que nada cambia sin confirmación y que el
   resultado es idéntico al del menú. Encontró un fallo real (el chat perdía el filtro de
   proveedor cuando el nombre llevaba números): corregido, regresión R005.
+- `importacion_ticketbai` e `importacion_facturae`: ficheros XML generados por los agentes con su propio
+  criterio se importan con exactamente las mismas líneas, total y estado.
+- `contabilizacion_facturas_pdf`: ninguna factura leída de PDF queda «lista» con un dato distinto del real
+  (~10.000 PDF de cinco formatos, con ruido y errores a propósito). Métrica: acierto campo a campo.
+- `contabilizacion_facturas_ocr`: nada leído por OCR (fotos y PDF escaneados) queda sin revisar. Métrica de
+  acierto campo a campo por OCR (99,8 % en 100 documentos sintéticos). Es lenta (~4 s por documento): la CI
+  usa 60 documentos (`--empresas-ocr 3`); para una medición amplia, subir ese valor.
 - `avisos`: con territorios sintéticos (modelos, condiciones y plazos aleatorios), ningún
   vencimiento o aviso falta, sobra, tiene otra fecha u otro estado (≈ 30.000 casos).
 

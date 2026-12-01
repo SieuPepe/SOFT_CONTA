@@ -376,7 +376,7 @@ def informe_markdown(r: dict) -> str:
 def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 0.2, facturas: int = 60,
              empresas_avisos: int = 5, empresas_declaraciones: int = 0, empresas_chat: int = 3,
              empresas_ticketbai: int = 3, empresas_facturae: int = 3, empresas_pdf: int = 3,
-             empresas_ocr: int = 1) -> dict:
+             empresas_ocr: int = 0) -> dict:
     """Mitad de las empresas sin facturas (se cuadra el balance completo) y mitad con facturas."""
     areas = {n: Area() for n in AREAS}
     inicio = time.time()
@@ -409,7 +409,9 @@ def ejecutar(empresas: int, asientos: int, semilla: int, prob_deshacer: float = 
         generador_pdf.verificar(semilla * 8_017 + i, areas, metricas)
     from tests import ocr_util
 
-    if empresas_ocr and not ocr_util.disponible():
+    if not empresas_ocr:
+        areas.pop("contabilizacion_facturas_ocr")  # no pedida en esta ejecución
+    elif not ocr_util.disponible():
         print("AVISO: Tesseract, pdftoppm o Pillow no están instalados: se omite el área de OCR", file=sys.stderr)
         areas.pop("contabilizacion_facturas_ocr")
     else:
@@ -445,7 +447,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="Empresas del agente de importación TicketBAI")
     ap.add_argument("--empresas-facturae", type=int, default=60, help="Empresas del agente de importación Facturae")
     ap.add_argument("--empresas-pdf", type=int, default=170, help="Empresas del agente de facturas en PDF (~60 cada una)")
-    ap.add_argument("--empresas-ocr", type=int, default=10,
+    ap.add_argument("--empresas-ocr", type=int, default=3,
                     help="Empresas del agente de OCR (20 fotos o escaneos cada una; necesita Tesseract y pdftoppm)")
     ap.add_argument("--prob-deshacer", type=float, default=0.2)
     ap.add_argument("--informe", type=Path, default=None, help="Carpeta donde guardar el informe")
