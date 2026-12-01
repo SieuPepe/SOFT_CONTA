@@ -137,8 +137,10 @@ def test_iva_elige_el_modelo_del_paquete_segun_año_y_perfil(servicio, admin, da
     assert r.parametros["modelo"] == "303"           # Gipuzkoa 2027: nuevo modelo 303 (OF 418/2026)
     r = chat.responder("IVA anual de 2026")
     assert r.parametros["modelo"] == "390"
-    r = chat.responder("retenciones de profesionales del 3T")
-    assert r.parametros["modelo"] in ("110", "111")
+    r = chat.responder("retenciones de profesionales")  # sin perfil: pyme, nunca el 111 de grandes empresas
+    assert "periodo" in r.texto and "¿Qué modelo?" not in r.texto
+    r = chat.responder("3T")
+    assert r.parametros["modelo"] == "110"
     servicio.ejecutar_confirmado(admin, "guardar_perfil_fiscal", {
         "empresa": datos, "ejercicio": 2026, "forma_juridica": "SL", "regimen_iva": "general",
         "tiene_empleados": "sí", "paga_profesionales": "sí", "tiene_alquileres": "no", "sii": "no"})

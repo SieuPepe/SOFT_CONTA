@@ -934,13 +934,22 @@
         "verificacion": "por_verificar",
         "nota": "Tipos general, reducido y superreducido. Verificar para 2027."
       }
+    },
+    "alcance": {
+      "volumen_operaciones_maximo": 601012104,
+      "unidad": "céntimos de euro (6.010.121,04 €): volumen de operaciones del año anterior",
+      "tributacion": "exclusivamente foral (sin tributación conjunta con el Estado)",
+      "fuente": {
+        "referencia": "Fichas oficiales de los modelos 110, 111 y 320 de la Hacienda Foral de Gipuzkoa (umbral de «gran empresa»), leídas el 2026-12-01; alcance del producto: SPEC.md §1 y §3",
+        "verificacion": "verificado"
+      }
     }
   },
   "indice_normativo": [],
   "pendientes": [
     {
-      "tema": "Pagos fraccionados del Impuesto sobre Sociedades (202)",
-      "motivo": "Según la ficha oficial del modelo 202, solo lo presentan las entidades que tributan conjuntamente al Estado y a la Diputación (normativa estatal). Las que solo tributan en Gipuzkoa no lo presentan. Confirmar con el usuario si alguna empresa tributa conjuntamente."
+      "tema": "Modelos de grandes empresas (320, 111 mensual, 115 mensual) y pagos fraccionados (202)",
+      "motivo": "Fuera del alcance del producto (pymes por debajo del umbral, solo tributación foral). Se describen en el paquete para que la normativa del territorio esté completa, pero el programa no admite perfiles de gran empresa."
     },
     {
       "tema": "Modelo 347 y 349",

@@ -10,7 +10,7 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
 | Lector de facturas existente | M1 (Fase 1). `ai/extraction` vacío |
 | Convenios colectivos | M7 (Fase 2) |
 | Frecuencia de repetición de avisos | M6 (Fase 1) |
-| Pagos a cuenta del IS en Gipuzkoa | **Aclarado (ficha oficial del 202, 2026-12-01)**: solo lo presentan las entidades que tributan conjuntamente al Estado y a la Diputación. No se incluye en el paquete; confirmar que ninguna empresa piloto tributa conjuntamente |
+| Pagos a cuenta del IS en Gipuzkoa | **Cerrado (2026-12-01)**: el 202 solo es para entidades con tributación conjunta, que quedan fuera de alcance (SPEC §3). Ninguna empresa piloto tributa conjuntamente ni supera el umbral de gran empresa |
 | Servicios de la Hacienda Foral / colaborador social | Fase posterior (§7.3) |
 | Consulta TicketBAI de recibidas automatizable | Fase 1 (M1) |
 | Proveedor de datos del Registro Mercantil | Fase 3 (alta web) |
@@ -52,3 +52,10 @@ SPEC §15 y AGENTS.md: no se inventan; se dejan interfaces, stubs o valores conf
   el modelo solo elige acción y parámetros: las cifras siguen saliendo del catálogo (P4/P5).
   Debe superar las áreas `cifras_chat` y `acciones_chat` de la batería con 0 fallos.
   Incluir aquí también las consultas libres en SQL de solo lectura sobre vistas (SPEC §8.2).
+
+## Alcance del producto (decidido 2026-12-01)
+
+Pymes por debajo del umbral de «gran empresa» de su territorio (Gipuzkoa: 6.010.121,04 €,
+tabla `alcance` del paquete normativo) y con tributación solo foral. Diseño genérico: el
+umbral es un dato del paquete; los modelos de grandes empresas (320, 111 y 115 mensuales)
+se describen en el paquete, pero `guardar_perfil_fiscal` rechaza los perfiles de gran empresa.

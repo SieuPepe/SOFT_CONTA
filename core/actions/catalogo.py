@@ -414,14 +414,31 @@ _P_PERFIL = (
     Parametro("paga_profesionales", "booleano", "¿Paga a profesionales con retención?"),
     Parametro("tiene_alquileres", "booleano", "¿Paga alquileres de locales con retención?"),
     Parametro("sii", "booleano", "¿Está en el SII?"),
-    Parametro("gran_empresa", "booleano", "¿Volumen de operaciones del año anterior por encima del umbral de "
+    Parametro("gran_empresa", "booleano", "Solo para comprobar el alcance (si es «sí», el programa no es para esta "
+              "empresa). ¿Volumen de operaciones del año anterior por encima del umbral de "
               "«gran empresa» de su territorio? (en Gipuzkoa, 6.010.121,04 €)", obligatorio=False, por_defecto=False),
 )
+
+
+def _fuera_de_alcance(ctx: Contexto, empresa_id: int, ejercicio: int) -> str:
+    """Mensaje de alcance (SPEC §1 y §3): el umbral lo da el paquete normativo del territorio."""
+    territorio = cont.empresa(ctx.conn, empresa_id)["territorio"]
+    umbral = ""
+    try:
+        alcance = ctx.motor.paquete(territorio, ejercicio).tablas.get("alcance", {})
+        if "volumen_operaciones_maximo" in alcance:
+            umbral = f" ({formatear(alcance['volumen_operaciones_maximo'])} € en {territorio})"
+    except LookupError:
+        pass
+    return ("Este programa es para pymes cuyo volumen de operaciones no supera el umbral de «gran empresa» de su "
+            f"territorio{umbral} y que tributan solo a su Hacienda Foral. Las grandes empresas quedan fuera de su alcance.")
 
 
 def _v_perfil(ctx: Contexto, p: dict) -> Plan:
     datos = {k: v for k, v in p.items() if k not in ("empresa", "ejercicio")}
     limpio = perfil_mod.validar_perfil(ctx.conn, p["empresa"], p["ejercicio"], datos)
+    if limpio["gran_empresa"]:
+        raise ErrorAccion(_fuera_de_alcance(ctx, p["empresa"], p["ejercicio"]))
     anterior = perfil_mod.perfil(ctx.conn, p["empresa"], p["ejercicio"])
     verbo = "Modificar" if anterior else "Guardar"
     resumen = [f"{verbo} el perfil fiscal {p['ejercicio']} de {_nombre_empresa(ctx, p['empresa'])}:"]
@@ -432,6 +449,7 @@ def _v_perfil(ctx: Contexto, p: dict) -> Plan:
             antes = ("sí" if anterior[k] else "no") if isinstance(anterior[k], bool) else anterior[k]
             cambio = f" (antes: {antes})"
         resumen.append(f"  {k}: {texto}{cambio}")
+    resumen.append("  Alcance: pyme por debajo del umbral de «gran empresa» que tributa solo a su Hacienda Foral")
     return Plan(resumen, limpio, p["empresa"])
 
 

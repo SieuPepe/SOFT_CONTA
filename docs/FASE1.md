@@ -20,7 +20,9 @@ Modelos cotejados con las fichas oficiales y plazos cargados del calendario fisc
 oficial: ver `docs/ACTUALIZACION_ANUAL.md` (incluye cómo actualizarlo cada año).
 En 2026 el IVA periódico es el **300**/**320** y el 4T se liquida en el **390**; desde 2027,
 el nuevo **303**. Retenciones: **110** (trimestral) o **111** (mensual, grandes empresas).
-El perfil fiscal incluye ahora «gran empresa» (volumen > 6.010.121,04 €).
+**Alcance**: pymes por debajo del umbral de «gran empresa» del territorio (6.010.121,04 € en
+Gipuzkoa, dato del paquete) y con tributación solo foral; el perfil fiscal rechaza las grandes
+empresas (SPEC §1 y §3).
 
 ## Lo que NO está verificado (importante)
 

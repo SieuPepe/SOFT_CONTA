@@ -98,6 +98,13 @@ class ContextoChat:
         modelos = [{"codigo": m.codigo, "nombre": m.nombre, "periodicidades": {p["valor"] for p in m.periodicidad}}
                    for m in paquete.modelos if m.categoria == categoria and m.borrador]
         aplicables = {f["codigo"] for f in self._consultar("modelos_aplicables", {"ejercicio": ejercicio})}
+        if not aplicables:
+            # Sin perfil fiscal: se supone una pyme dentro del alcance del producto (SPEC §1), con todas las
+            # obligaciones posibles salvo las de gran empresa.
+            supuesto = {"territorio": territorio, "ejercicio": ejercicio, "empresa_id": self.empresa_id,
+                        "forma_juridica": "SL", "regimen_iva": "general", "tiene_empleados": True,
+                        "paga_profesionales": True, "tiene_alquileres": True, "sii": False, "gran_empresa": False}
+            aplicables = {m.codigo for m in self.servicio.motor.modelos_aplicables(supuesto)}
         filtrados = [m for m in modelos if m["codigo"] in aplicables]
         return filtrados or modelos  # si el perfil no lo incluye, el borrador lo advertirá
 

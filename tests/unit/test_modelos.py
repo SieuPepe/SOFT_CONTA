@@ -170,11 +170,21 @@ def test_390_liquida_el_ultimo_trimestre(servicio, admin, emp):
     assert any("se liquida en el modelo 390" in a for a in t.avisos)
 
 
-def test_390_de_gran_empresa_liquida_diciembre(servicio, admin, emp):
-    servicio.ejecutar_confirmado(admin, "guardar_perfil_fiscal", {
-        "empresa": emp, "ejercicio": 2026, "forma_juridica": "SL", "regimen_iva": "general", "gran_empresa": "sí",
-        "tiene_empleados": "no", "paga_profesionales": "sí", "tiene_alquileres": "sí", "sii": "no"})
-    fra(servicio, admin, emp, "emitida", "9", "2026-11-15", [l("1000", "21", "210")], "1210", "7050001")
-    fra(servicio, admin, emp, "emitida", "10", "2026-12-15", [l("100", "21", "21")], "121", "7050001")
-    t = servicio.consultar(admin, "borrador_modelo", {"empresa": emp, "modelo": "390", "ejercicio": 2026, "periodo": "anual"})
-    assert valores(t)["Total cuota devengada"] == "21,00"  # solo diciembre
+def test_gran_empresa_queda_fuera_de_alcance(servicio, admin, emp):
+    """SPEC §1 y §3: el producto es para pymes por debajo del umbral de su territorio."""
+    with pytest.raises(ErrorUsuario, match=r"pymes.*6\.010\.121,04 € en gipuzkoa"):
+        servicio.proponer(admin, "guardar_perfil_fiscal", {
+            "empresa": emp, "ejercicio": 2026, "forma_juridica": "SL", "regimen_iva": "general", "gran_empresa": "sí",
+            "tiene_empleados": "no", "paga_profesionales": "sí", "tiene_alquileres": "sí", "sii": "no"})
+
+
+def test_390_liquidaria_diciembre_segun_perfil():
+    """La regla del paquete sigue siendo genérica (aunque el programa no admita grandes empresas)."""
+    from core.tax import _resolver
+    from rules import MotorReglas
+
+    m390 = next(m for m in MotorReglas().paquete("gipuzkoa", 2026).modelos if m.codigo == "390")
+    opciones = m390.borrador["liquida_periodo"]
+    assert _resolver(opciones, {"gran_empresa": True}) == "12"
+    assert _resolver(opciones, {"gran_empresa": False}) == "4T"
+    assert _resolver(opciones, None) is None
