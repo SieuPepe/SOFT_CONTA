@@ -14,6 +14,31 @@ una persona revisa y firma.
 | **Cada vez que salga una Orden Foral** que cambie modelos o plazos | Revisar el paquete afectado |
 | **Cuando el programa avise** «plazo oficial aún no publicado» | Cargar de nuevo los plazos |
 
+## Vigilancia automática mensual del calendario oficial
+
+El **día 1 de cada mes** el servidor de tareas automáticas (hoy GitHub Actions,
+`.github/workflows/vigilancia-calendario.yml`; en Fase 3, el servidor central) ejecuta:
+
+```
+python -m admin.vigilancia_calendario --aplicar --informe informe
+```
+
+Descarga el calendario fiscal oficial (mes a mes) de cada territorio y lo compara con los
+plazos de los paquetes del año anterior, del actual y del siguiente:
+
+- **Sin novedades**: no hace nada.
+- **Fechas nuevas, cambiadas o retiradas**: las escribe en el paquete como
+  **pendientes de revisión** (las fechas ya firmadas que no cambian conservan su firma) y abre
+  una *pull request* con el informe. Nada llega a los usuarios hasta que una persona la revisa,
+  firma con `admin.actualizar_plazos … --revisado-por "Nombre"` y la integra.
+- **Solo avisos** (plazos aún sin firmar, falta el paquete del año siguiente en
+  noviembre/diciembre): abre una incidencia (*issue*) con el informe.
+- **Error de descarga**: la ejecución falla y GitHub lo notifica por correo.
+
+Se puede lanzar a mano desde GitHub (Actions → «Vigilancia del calendario fiscal» → *Run
+workflow*) o en local sin `--aplicar` para ver solo el informe. Requisito en GitHub:
+*Settings → Actions → General → «Allow GitHub Actions to create and approve pull requests»*.
+
 ## Pasos
 
 ### 1. Ver el estado de los paquetes

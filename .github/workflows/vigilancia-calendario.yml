@@ -1,0 +1,63 @@
+name: Vigilancia del calendario fiscal
+
+# Tarea automática (SPEC §9.2): el día 1 de cada mes descarga el calendario fiscal oficial
+# publicado por cada territorio y lo compara con los plazos de los paquetes normativos.
+# Nunca publica nada: si hay cambios abre una solicitud de cambios (pull request) para revisión
+# humana; si solo hay avisos, abre una incidencia (issue). En Fase 3 pasa al servidor central.
+on:
+  schedule:
+    - cron: "17 5 1 * *"   # día 1 de cada mes, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  vigilancia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Descargar y comparar el calendario oficial
+        id: vigilancia
+        run: |
+          set +e
+          python -m admin.vigilancia_calendario --aplicar --informe informe
+          codigo=$?
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          if [ "$codigo" = "2" ]; then exit 1; fi   # error: la ejecución falla y GitHub avisa
+          exit 0
+      - name: Comprobar que los paquetes siguen siendo válidos
+        if: steps.vigilancia.outputs.codigo == '3'
+        run: |
+          python -m pip install pytest pypdf
+          python -m pytest -q tests/unit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informe-vigilancia-calendario
+          path: informe/
+          if-no-files-found: ignore
+      - name: Proponer los cambios para revisión humana
+        if: steps.vigilancia.outputs.codigo == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="Calendario fiscal oficial: novedades de $(date +%Y-%m)"
+          if [ -n "$(git status --porcelain rules/)" ]; then
+            rama="vigilancia-calendario/$(date +%Y-%m)"
+            git config user.name "vigilancia-calendario"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -b "$rama"
+            git add rules/
+            git commit -m "$titulo (pendiente de revisión humana)"
+            git push -f origin "$rama"
+            gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="$titulo" -f head="$rama" \
+              -f base="${GITHUB_REF_NAME}" -F body=@informe/vigilancia_calendario.md
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/issues" -f title="$titulo" -F body=@informe/vigilancia_calendario.md
+          fi

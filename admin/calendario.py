@@ -147,15 +147,55 @@ def avisos_revision(asignaciones: list[Asignacion]) -> list[str]:
     return avisos
 
 
-def plazos_para_paquete(asignaciones: list[Asignacion], referencia: str, revisado_por: str | None) -> list[dict]:
-    """Plazos con su fuente. Sin revisión humana quedan «por_verificar» (SPEC §9.2)."""
+def _clave(p) -> tuple:
+    return (p["modelo"], p["periodicidad"], p["periodo"])
+
+
+def plazos_para_paquete(asignaciones: list[Asignacion], referencia: str, revisado_por: str | None,
+                        anteriores: list[dict] | None = None) -> list[dict]:
+    """Plazos con su fuente. Sin revisión humana quedan «por_verificar» (SPEC §9.2), salvo los que no
+    cambian respecto a los ya verificados, que conservan su firma."""
     revision = f"revisado por {revisado_por}" if revisado_por else "PENDIENTE de revisión humana"
-    return [
-        {"modelo": a.modelo, "periodicidad": a.periodicidad, "periodo": a.periodo, "vence": a.vence.isoformat(),
-         "fuente": {"referencia": referencia, "verificacion": "verificado" if revisado_por else "por_verificar",
-                    "nota": f"Fecha oficial del calendario («{a.evento}»); periodo asignado por regla; {revision}"}}
-        for a in asignaciones if a.vence is not None
-    ]
+    previos = {_clave(p): p for p in (anteriores or [])}
+    resultado = []
+    for a in asignaciones:
+        if a.vence is None:
+            continue
+        nuevo = {"modelo": a.modelo, "periodicidad": a.periodicidad, "periodo": a.periodo, "vence": a.vence.isoformat()}
+        previo = previos.get(_clave(nuevo))
+        if not revisado_por and previo and previo["vence"] == nuevo["vence"] and \
+                previo["fuente"].get("verificacion") == "verificado":
+            resultado.append(previo)  # sin cambios: conserva la revisión anterior
+            continue
+        nuevo["fuente"] = {"referencia": referencia, "verificacion": "verificado" if revisado_por else "por_verificar",
+                           "nota": f"Fecha oficial del calendario («{a.evento}»); periodo asignado por regla; {revision}"}
+        resultado.append(nuevo)
+    return resultado
+
+
+def diferencias(anteriores: list[dict], asignaciones: list[Asignacion]) -> dict[str, list]:
+    """Qué cambia entre los plazos del paquete y lo publicado ahora en el calendario oficial."""
+    previos = {_clave(p): p["vence"] for p in anteriores}
+    actuales = {(a.modelo, a.periodicidad, a.periodo): a.vence.isoformat() for a in asignaciones if a.vence}
+    return {
+        "nuevos": sorted((k, v) for k, v in actuales.items() if k not in previos),
+        "cambiados": sorted((k, previos[k], v) for k, v in actuales.items() if k in previos and previos[k] != v),
+        "retirados": sorted((k, v) for k, v in previos.items() if k not in actuales),
+    }
+
+
+def descargar_anio(config: dict, anio: int, descargar_url=None) -> str:
+    """Calendario oficial de un año completo, pedido mes a mes (la web corta en 200 resultados)."""
+    descargar_url = descargar_url or descargar
+    partes = []
+    for mes in range(1, 13):
+        desde, hasta = date(anio, mes, 1), date(anio + (mes == 12), mes % 12 + 1, 1)
+        texto = descargar_url(url_calendario(config, desde, hasta))
+        if len(leer_ics(texto)) >= TOPE_EVENTOS:
+            raise ErrorCalendario(f"El mes {desde.isoformat()[:7]} devuelve el tope de {TOPE_EVENTOS} eventos: "
+                                  "la descarga puede estar incompleta")
+        partes.append(texto)
+    return unir_ics(partes)
 
 
 def sin_publicar(asignaciones: list[Asignacion]) -> list[dict]:

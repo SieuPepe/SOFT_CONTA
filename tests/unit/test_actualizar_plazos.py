@@ -122,7 +122,9 @@ def test_pendiente_de_revision_queda_por_verificar(territorio):
     assert actualizar_plazos.ejecutar("gipuzkoa", 2026, ficheros, True, None, base, lambda *_: None,
                                       pendiente_de_revision=True) == 0
     paquete = MotorReglas(base).paquete("gipuzkoa", 2026)
-    assert paquete.plazos and all(p["fuente"]["verificacion"] == "por_verificar" for p in paquete.plazos)
+    por = {(p["modelo"], p["periodo"]): p["fuente"]["verificacion"] for p in paquete.plazos}
+    assert por[("110", "1T")] == "verificado"        # ya revisado y sin cambios: conserva la firma
+    assert por[("110", "4T")] == "por_verificar"     # fecha nueva (enero de 2027): pendiente de revisión
 
 
 def test_nuevo_ejercicio_copia_y_marca_por_verificar(tmp_path):
@@ -143,3 +145,16 @@ def test_estado_paquetes():
 
     lineas = estado_paquetes.informe()
     assert any(l.startswith("gipuzkoa/2026") for l in lineas) and any(l.startswith("gipuzkoa/2027") for l in lineas)
+
+
+def test_diferencias():
+    anteriores = [{"modelo": "300", "periodicidad": "trimestral", "periodo": "1T", "vence": "2026-04-27", "fuente": {}},
+                  {"modelo": "300", "periodicidad": "trimestral", "periodo": "2T", "vence": "2026-07-27", "fuente": {}},
+                  {"modelo": "115", "periodicidad": "trimestral", "periodo": "1T", "vence": "2026-04-27", "fuente": {}}]
+    asig = [calmod.Asignacion("300", "trimestral", "1T", date(2026, 4, 27)),
+            calmod.Asignacion("300", "trimestral", "2T", date(2026, 7, 28)),
+            calmod.Asignacion("110", "trimestral", "4T", date(2027, 2, 1))]
+    d = calmod.diferencias(anteriores, asig)
+    assert d["nuevos"] == [(("110", "trimestral", "4T"), "2027-02-01")]
+    assert d["cambiados"] == [(("300", "trimestral", "2T"), "2026-07-27", "2026-07-28")]
+    assert d["retirados"] == [(("115", "trimestral", "1T"), "2026-04-27")]

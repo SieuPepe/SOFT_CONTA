@@ -91,7 +91,7 @@ def ejecutar(territorio: str, ejercicio: int, ics: list[Path] | None, escribir: 
         salida("Para escribir hace falta --revisado-por (la revisión humana es obligatoria, SPEC §9.2), o "
                "--pendiente-de-revision para dejar los plazos marcados «por verificar».")
         return 2
-    datos["plazos"] = calmod.plazos_para_paquete(asignaciones, referencia, revisor)
+    datos["plazos"] = calmod.plazos_para_paquete(asignaciones, referencia, revisor, datos.get("plazos", []))
     datos["plazos_sin_publicar"] = calmod.sin_publicar(asignaciones)
     datos["plazos_actualizados"] = {"fecha": calmod.hoy().isoformat(),
                                     "revisado_por": revisor or "PENDIENTE de revisión humana",
